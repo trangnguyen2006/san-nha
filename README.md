@@ -17,7 +17,7 @@
 
 ## 2. Phân chia module dự kiến
 
-Hoành thành| Thành viên | Module phụ trách | Kết quả cần bàn giao | Deadline |
+ Thành viên | Module phụ trách | Kết quả cần bàn giao | Deadline |
 |---|---|---|---|
 | Trưởng nhóm | Nền tảng ứng dụng, điều hướng, tích hợp và review code | Các module được tích hợp, ứng dụng chạy ổn định | 31/10 |
 | Thành viên 2 | Danh sách sân, tìm kiếm, lọc, chi tiết và quản lý sân | Các màn hình sân hoạt động theo yêu cầu | 30/10 |
