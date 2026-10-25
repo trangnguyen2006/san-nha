@@ -1,3 +1,4 @@
+import 'screens/user/tournament_list_page.dart';
 import 'services/auth_service.dart';
 import 'screens/user/venue_list_page.dart';
 import 'widgets/auth_gate.dart';
@@ -40,7 +41,7 @@ class MyApp extends StatelessWidget {
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
       home: AuthGate(
-        guest: const VenueListPage(),
+        guest: const TournamentListPage(),
         customer: const VenueListPage(),
         admin: Scaffold(
           body: Center(
