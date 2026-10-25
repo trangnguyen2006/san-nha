@@ -1,3 +1,4 @@
+import 'services/auth_service.dart';
 import 'screens/user/venue_list_page.dart';
 import 'widgets/auth_gate.dart';
 
@@ -38,10 +39,17 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const AuthGate(
-        guest: VenueListPage(),
-        customer: VenueListPage(),
-        admin: Scaffold(body: Center(child: Text('Đây là màn admin'))),
+      home: AuthGate(
+        guest: const VenueListPage(),
+        customer: const VenueListPage(),
+        admin: Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () => AuthService().signOut(),
+              child: const Text('Đây là màn admin – Đăng xuất'),
+            ),
+          ),
+        ),
       ),
     );
   }
