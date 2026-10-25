@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "833738848864",
+    "project_id": "san-nha-102026",
+    "storage_bucket": "san-nha-102026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:833738848864:android:ed1c4006f7734972d52105",
+        "android_client_info": {
+          "package_name": "com.nhom.san_nha"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0YOGgm8q3RkuujK1hpoJKc1Sby-W2ggM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
