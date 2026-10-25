@@ -1,4 +1,5 @@
 import 'screens/user/venue_list_page.dart';
+import 'widgets/auth_gate.dart';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -37,7 +38,11 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const VenueListPage(),
+      home: const AuthGate(
+        guest: VenueListPage(),
+        customer: VenueListPage(),
+        admin: Scaffold(body: Center(child: Text('Đây là màn admin'))),
+      ),
     );
   }
 }
