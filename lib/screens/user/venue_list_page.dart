@@ -37,7 +37,7 @@ class _VenueListPageState extends State<VenueListPage> {
             onRefresh: _reload,
             child: ListView.separated(
               itemCount: venues.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final v = venues[i];
                 return ListTile(
@@ -49,8 +49,10 @@ class _VenueListPageState extends State<VenueListPage> {
                   isThreeLine: true,
                   trailing: v.accepting
                       ? null
-                      : const Text('Tạm ngưng',
-                          style: TextStyle(color: Colors.red)),
+                      : const Text(
+                          'Tạm ngưng',
+                          style: TextStyle(color: Colors.red),
+                        ),
                 );
               },
             ),

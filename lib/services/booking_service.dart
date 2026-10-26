@@ -24,10 +24,17 @@ class BookingService {
   /// Màn Chọn lịch: các ô đã bị giữ trong một ngày.
   /// Dùng: taken.contains(BookingService.takenKey(court, hour)).
   Future<Set<String>> getTaken(String venueId, DateTime day) async {
-    final list = asList(await _api.get('/bookings/taken',
-        query: {'venueId': venueId, 'date': dayKey(day)}));
+    final list = asList(
+      await _api.get(
+        '/bookings/taken',
+        query: {'venueId': venueId, 'date': dayKey(day)},
+      ),
+    );
     return list
-        .map((e) => takenKey((e['court'] as num).toInt(), (e['hour'] as num).toInt()))
+        .map(
+          (e) =>
+              takenKey((e['court'] as num).toInt(), (e['hour'] as num).toInt()),
+        )
         .toSet();
   }
 
@@ -38,15 +45,14 @@ class BookingService {
     required List<int> weekdays,
     required int court,
     required List<int> hours,
-  }) =>
-      {
-        'venueId': venueId,
-        'mode': mode,
-        'start': dayKey(start),
-        'weekdays': weekdays,
-        'court': court,
-        'hours': hours,
-      };
+  }) => {
+    'venueId': venueId,
+    'mode': mode,
+    'start': dayKey(start),
+    'weekdays': weekdays,
+    'court': court,
+    'hours': hours,
+  };
 
   /// Tính trước tổng tiền, số buổi (không lưu gì).
   Future<BookingQuote> quote({
@@ -57,16 +63,25 @@ class BookingService {
     required int court,
     required List<int> hours,
   }) async {
-    final d = asMap(await _api.post('/bookings/quote',
+    final d = asMap(
+      await _api.post(
+        '/bookings/quote',
         body: _courtBody(
-            venueId: venueId,
-            mode: mode,
-            start: start,
-            weekdays: weekdays,
-            court: court,
-            hours: hours)));
-    return BookingQuote((d['total'] as num).toInt(),
-        (d['sessions'] as num).toInt(), d['start'], d['end']);
+          venueId: venueId,
+          mode: mode,
+          start: start,
+          weekdays: weekdays,
+          court: court,
+          hours: hours,
+        ),
+      ),
+    );
+    return BookingQuote(
+      (d['total'] as num).toInt(),
+      (d['sessions'] as num).toInt(),
+      d['start'],
+      d['end'],
+    );
   }
 
   /// Đặt sân.
@@ -78,29 +93,39 @@ class BookingService {
     required int court,
     required List<int> hours,
     required String pay, // ck | tt
-  }) async =>
-      Booking.fromJson(asMap(await _api.post(
+  }) async => Booking.fromJson(
+    asMap(
+      await _api.post(
         '/bookings/court',
         auth: true,
         body: {
           ..._courtBody(
-              venueId: venueId,
-              mode: mode,
-              start: start,
-              weekdays: weekdays,
-              court: court,
-              hours: hours),
+            venueId: venueId,
+            mode: mode,
+            start: start,
+            weekdays: weekdays,
+            court: court,
+            hours: hours,
+          ),
           'pay': pay,
         },
-      )));
+      ),
+    ),
+  );
 
   /// Đăng ký giải.
   Future<Booking> registerTournament({
     required String tournamentId,
     required String pay, // ck | tt
-  }) async =>
-      Booking.fromJson(asMap(await _api.post('/bookings/tournament',
-          auth: true, body: {'tournamentId': tournamentId, 'pay': pay})));
+  }) async => Booking.fromJson(
+    asMap(
+      await _api.post(
+        '/bookings/tournament',
+        auth: true,
+        body: {'tournamentId': tournamentId, 'pay': pay},
+      ),
+    ),
+  );
 
   /// Hoạt động của tôi.
   Future<List<Booking>> getMine() async =>
@@ -115,20 +140,25 @@ class BookingService {
   // ================= ADMIN =================
 
   /// Mọi đơn. status: pending | approved | cancelled; type: court | tournament.
-  Future<List<Booking>> getAll({String? status, String? type}) async =>
-      asList(await _api.get('/bookings', auth: true, query: {
-        if (status != null) 'status': status,
-        if (type != null) 'type': type,
-      })).map(Booking.fromJson).toList();
+  Future<List<Booking>> getAll({String? status, String? type}) async => asList(
+    await _api.get(
+      '/bookings',
+      auth: true,
+      query: {'status': ?status, 'type': ?type},
+    ),
+  ).map(Booking.fromJson).toList();
 
-  Future<Booking> approve(String id) async =>
-      Booking.fromJson(asMap(await _api.patch('/bookings/$id/approve', auth: true)));
+  Future<Booking> approve(String id) async => Booking.fromJson(
+    asMap(await _api.patch('/bookings/$id/approve', auth: true)),
+  );
 
   /// Từ chối đơn đang chờ: mở lại khung giờ / trả suất.
-  Future<Booking> reject(String id) async =>
-      Booking.fromJson(asMap(await _api.patch('/bookings/$id/reject', auth: true)));
+  Future<Booking> reject(String id) async => Booking.fromJson(
+    asMap(await _api.patch('/bookings/$id/reject', auth: true)),
+  );
 
   /// Hủy đơn đã duyệt: mở lại khung giờ / trả suất.
-  Future<Booking> cancel(String id) async =>
-      Booking.fromJson(asMap(await _api.patch('/bookings/$id/cancel', auth: true)));
+  Future<Booking> cancel(String id) async => Booking.fromJson(
+    asMap(await _api.patch('/bookings/$id/cancel', auth: true)),
+  );
 }

@@ -16,17 +16,23 @@ class UserService {
   }
 
   /// POST /users/me: tạo hồ sơ sau khi đăng ký (luôn là khách).
-  Future<AppUser> createMe({required String name, required String phone}) async =>
-      AppUser.fromJson(asMap(await _api.post('/users/me',
-          body: {'name': name, 'phone': phone}, auth: true)));
+  Future<AppUser> createMe({
+    required String name,
+    required String phone,
+  }) async => AppUser.fromJson(
+    asMap(
+      await _api.post(
+        '/users/me',
+        body: {'name': name, 'phone': phone},
+        auth: true,
+      ),
+    ),
+  );
 
   /// PATCH /users/me: màn Thông tin cơ bản.
   Future<void> updateMe({String? name, String? phone}) => _api.patch(
-        '/users/me',
-        body: {
-          if (name != null) 'name': name,
-          if (phone != null) 'phone': phone,
-        },
-        auth: true,
-      );
+    '/users/me',
+    body: {'name': ?name, 'phone': ?phone},
+    auth: true,
+  );
 }

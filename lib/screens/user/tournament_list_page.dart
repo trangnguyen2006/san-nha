@@ -12,8 +12,8 @@ class TournamentListPage extends StatefulWidget {
 }
 
 class _TournamentListPageState extends State<TournamentListPage> {
-  late final Future<List<Tournament>> _future =
-      TournamentService().getUpcoming();
+  late final Future<List<Tournament>> _future = TournamentService()
+      .getUpcoming();
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +34,7 @@ class _TournamentListPageState extends State<TournamentListPage> {
           }
           return ListView.separated(
             itemCount: list.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final t = list[i];
               return ListTile(
