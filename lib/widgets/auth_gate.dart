@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';
-import '../services/auth_service.dart';
 import '../services/user_service.dart';
 
 /// Chưa đăng nhập -> guest; khách -> customer; admin -> admin.
@@ -18,31 +17,51 @@ class AuthGate extends StatelessWidget {
   final Widget customer;
   final Widget admin;
 
-  static final _auth = AuthService();
-  static final _users = UserService();
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: _auth.authChanges(),
-      builder: (context, authSnap) {
-        if (authSnap.connectionState == ConnectionState.waiting) {
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
           return const _Loading();
         }
-        final user = authSnap.data;
+        final user = snap.data;
         if (user == null) return guest;
-
-        return StreamBuilder<AppUser?>(
-          stream: _users.watch(user.uid),
-          builder: (context, userSnap) {
-            if (userSnap.connectionState == ConnectionState.waiting) {
-              return const _Loading();
-            }
-            final me = userSnap.data;
-            if (me != null && me.isAdmin) return admin;
-            return customer;
-          },
+        // Đổi tài khoản -> key đổi -> hỏi lại vai trò
+        return _RoleGate(
+          key: ValueKey(user.uid),
+          customer: customer,
+          admin: admin,
         );
+      },
+    );
+  }
+}
+
+class _RoleGate extends StatefulWidget {
+  const _RoleGate({super.key, required this.customer, required this.admin});
+
+  final Widget customer;
+  final Widget admin;
+
+  @override
+  State<_RoleGate> createState() => _RoleGateState();
+}
+
+class _RoleGateState extends State<_RoleGate> {
+  late final Future<AppUser?> _me = UserService().getMe();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppUser?>(
+      future: _me,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const _Loading();
+        }
+        final me = snap.data;
+        if (me != null && me.isAdmin) return widget.admin;
+        return widget.customer;
       },
     );
   }

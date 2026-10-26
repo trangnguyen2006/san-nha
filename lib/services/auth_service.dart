@@ -1,34 +1,30 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Mọi thao tác tài khoản đi qua class này.
+import 'api_client.dart';
+import 'user_service.dart';
+
+/// Đăng ký, đăng nhập, đăng xuất, mật khẩu.
+/// Đăng nhập dùng Firebase Auth; hồ sơ lưu qua API backend.
 class AuthService {
   final _auth = FirebaseAuth.instance;
-  final _db = FirebaseFirestore.instance;
 
-  /// Báo mỗi khi người dùng đăng nhập / đăng xuất (null = chưa đăng nhập).
+  /// Báo mỗi khi đăng nhập / đăng xuất (null = chưa đăng nhập).
   Stream<User?> authChanges() => _auth.authStateChanges();
 
   User? get currentUser => _auth.currentUser;
 
-  /// Khách tự đăng ký. Luôn tạo với vai trò customer.
+  /// Khách tự đăng ký: tạo tài khoản rồi tạo hồ sơ qua API.
   Future<void> register({
     required String name,
     required String phone,
     required String email,
     required String password,
   }) async {
-    final cred = await _auth.createUserWithEmailAndPassword(
+    await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
-    await _db.collection('users').doc(cred.user!.uid).set({
-      'name': name.trim(),
-      'phone': phone.trim(),
-      'email': email.trim(),
-      'role': 'customer',
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    await UserService().createMe(name: name.trim(), phone: phone.trim());
   }
 
   Future<void> signIn(String email, String password) =>
@@ -45,16 +41,15 @@ class AuthService {
     if (user == null || user.email == null) {
       throw FirebaseAuthException(code: 'no-current-user');
     }
-    final cred = EmailAuthProvider.credential(
-      email: user.email!,
-      password: current,
-    );
+    final cred =
+        EmailAuthProvider.credential(email: user.email!, password: current);
     await user.reauthenticateWithCredential(cred);
     await user.updatePassword(newPassword);
   }
 
-  /// Đổi mã lỗi Firebase thành câu tiếng Việt để hiện cho người dùng.
+  /// Đổi mọi loại lỗi thành câu tiếng Việt để hiện cho người dùng.
   static String messageFor(Object e) {
+    if (e is ApiException) return e.message;
     if (e is FirebaseAuthException) {
       switch (e.code) {
         case 'invalid-email':

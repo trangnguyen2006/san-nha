@@ -1,25 +1,32 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../models/app_user.dart';
+import 'api_client.dart';
 
+/// API hồ sơ người dùng.
 class UserService {
-  final _col = FirebaseFirestore.instance.collection('users');
+  final _api = ApiClient.instance;
 
-  /// Thông tin một người dùng, tự cập nhật. null = chưa có hồ sơ.
-  Stream<AppUser?> watch(String uid) => _col
-      .doc(uid)
-      .snapshots()
-      .map((d) => d.exists ? AppUser.fromDoc(d) : null);
-
-  Future<AppUser?> get(String uid) async {
-    final d = await _col.doc(uid).get();
-    return d.exists ? AppUser.fromDoc(d) : null;
+  /// GET /users/me. Trả về null nếu tài khoản chưa có hồ sơ.
+  Future<AppUser?> getMe() async {
+    try {
+      return AppUser.fromJson(asMap(await _api.get('/users/me', auth: true)));
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
   }
 
-  /// Màn Thông tin cơ bản: sửa họ tên và số điện thoại.
-  Future<void> updateProfile(
-    String uid, {
-    required String name,
-    required String phone,
-  }) => _col.doc(uid).update({'name': name.trim(), 'phone': phone.trim()});
+  /// POST /users/me: tạo hồ sơ sau khi đăng ký (luôn là khách).
+  Future<AppUser> createMe({required String name, required String phone}) async =>
+      AppUser.fromJson(asMap(await _api.post('/users/me',
+          body: {'name': name, 'phone': phone}, auth: true)));
+
+  /// PATCH /users/me: màn Thông tin cơ bản.
+  Future<void> updateMe({String? name, String? phone}) => _api.patch(
+        '/users/me',
+        body: {
+          if (name != null) 'name': name,
+          if (phone != null) 'phone': phone,
+        },
+        auth: true,
+      );
 }

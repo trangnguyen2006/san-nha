@@ -1,6 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
-/// Một người dùng trong collection `users` (khách hoặc admin).
+/// Một người dùng (khách hoặc admin).
 class AppUser {
   final String uid;
   final String name;
@@ -18,14 +16,11 @@ class AppUser {
 
   bool get isAdmin => role == 'admin';
 
-  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
-    return AppUser(
-      uid: doc.id,
-      name: d['name'] ?? '',
-      phone: d['phone'] ?? '',
-      email: d['email'] ?? '',
-      role: d['role'] ?? 'customer',
-    );
-  }
+  factory AppUser.fromJson(Map<String, dynamic> d) => AppUser(
+        uid: d['uid'] ?? '',
+        name: d['name'] ?? '',
+        phone: d['phone'] ?? '',
+        email: d['email'] ?? '',
+        role: d['role'] ?? 'customer',
+      );
 }

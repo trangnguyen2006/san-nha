@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 /// Bảng giá 4 mức của một sân (đơn vị: đồng / giờ).
 class VenuePrices {
   final int weekday; // Ngày thường (T2 – T6)
@@ -14,22 +12,22 @@ class VenuePrices {
     required this.fixed,
   });
 
-  factory VenuePrices.fromMap(Map<String, dynamic> m) => VenuePrices(
-    weekday: (m['weekday'] as num?)?.toInt() ?? 0,
-    weekend: (m['weekend'] as num?)?.toInt() ?? 0,
-    holiday: (m['holiday'] as num?)?.toInt() ?? 0,
-    fixed: (m['fixed'] as num?)?.toInt() ?? 0,
-  );
+  factory VenuePrices.fromJson(Map<String, dynamic> m) => VenuePrices(
+        weekday: (m['weekday'] as num?)?.toInt() ?? 0,
+        weekend: (m['weekend'] as num?)?.toInt() ?? 0,
+        holiday: (m['holiday'] as num?)?.toInt() ?? 0,
+        fixed: (m['fixed'] as num?)?.toInt() ?? 0,
+      );
 
-  Map<String, dynamic> toMap() => {
-    'weekday': weekday,
-    'weekend': weekend,
-    'holiday': holiday,
-    'fixed': fixed,
-  };
+  Map<String, dynamic> toJson() => {
+        'weekday': weekday,
+        'weekend': weekend,
+        'holiday': holiday,
+        'fixed': fixed,
+      };
 }
 
-/// Một sân (cụm sân) trong collection `venues`.
+/// Một sân (cụm sân).
 class Venue {
   final String id;
   final String name;
@@ -59,35 +57,33 @@ class Venue {
     this.lng,
   });
 
-  factory Venue.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
-    return Venue(
-      id: doc.id,
-      name: d['name'] ?? '',
-      sport: d['sport'] ?? '',
-      street: d['street'] ?? '',
-      ward: d['ward'] ?? '',
-      phone: d['phone'] ?? '',
-      courts: (d['courts'] as num?)?.toInt() ?? 1,
-      prices: VenuePrices.fromMap(Map<String, dynamic>.from(d['prices'] ?? {})),
-      accepting: d['accepting'] ?? true,
-      images: List<String>.from(d['images'] ?? const []),
-      lat: (d['lat'] as num?)?.toDouble(),
-      lng: (d['lng'] as num?)?.toDouble(),
-    );
-  }
+  factory Venue.fromJson(Map<String, dynamic> d) => Venue(
+        id: d['id'] ?? '',
+        name: d['name'] ?? '',
+        sport: d['sport'] ?? '',
+        street: d['street'] ?? '',
+        ward: d['ward'] ?? '',
+        phone: d['phone'] ?? '',
+        courts: (d['courts'] as num?)?.toInt() ?? 1,
+        prices: VenuePrices.fromJson(
+            Map<String, dynamic>.from(d['prices'] ?? const {})),
+        accepting: d['accepting'] ?? true,
+        images: List<String>.from(d['images'] ?? const []),
+        lat: (d['lat'] as num?)?.toDouble(),
+        lng: (d['lng'] as num?)?.toDouble(),
+      );
 
-  Map<String, dynamic> toMap() => {
-    'name': name,
-    'sport': sport,
-    'street': street,
-    'ward': ward,
-    'phone': phone,
-    'courts': courts,
-    'prices': prices.toMap(),
-    'accepting': accepting,
-    'images': images,
-    'lat': lat,
-    'lng': lng,
-  };
+  /// Dữ liệu gửi lên khi admin thêm / sửa sân.
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'sport': sport,
+        'street': street,
+        'ward': ward,
+        'phone': phone,
+        'courts': courts,
+        'prices': prices.toJson(),
+        'images': images,
+        'lat': lat,
+        'lng': lng,
+      };
 }

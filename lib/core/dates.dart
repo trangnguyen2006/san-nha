@@ -1,4 +1,4 @@
-/// Đổi DateTime thành chuỗi 'YYYY-MM-DD' (kiểu ngày lưu trên Firestore).
+/// Đổi DateTime thành chuỗi 'YYYY-MM-DD' (kiểu ngày API dùng).
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'
@@ -9,6 +9,7 @@ DateTime parseDay(String s) => DateTime.parse(s);
 
 /// Hiển thị dạng dd/MM/yyyy cho người dùng.
 String showDay(String s) {
+  if (s.isEmpty) return '';
   final d = parseDay(s);
   return '${d.day.toString().padLeft(2, '0')}/'
       '${d.month.toString().padLeft(2, '0')}/${d.year}';

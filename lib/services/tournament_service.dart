@@ -1,29 +1,27 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../core/dates.dart';
 import '../models/tournament.dart';
+import 'api_client.dart';
 
+/// API giải đấu.
 class TournamentService {
-  final _col = FirebaseFirestore.instance.collection('tournaments');
+  final _api = ApiClient.instance;
 
-  /// Admin: tất cả giải, xếp theo ngày thi đấu.
-  Stream<List<Tournament>> watchAll() => _col
-      .orderBy('date')
-      .snapshots()
-      .map((s) => s.docs.map(Tournament.fromDoc).toList());
+  /// Khách: giải chưa diễn ra. GET /tournaments
+  Future<List<Tournament>> getUpcoming() async =>
+      asList(await _api.get('/tournaments')).map(Tournament.fromJson).toList();
 
-  /// Khách: chỉ giải chưa diễn ra, xếp theo ngày thi đấu.
-  Stream<List<Tournament>> watchUpcoming() => _col
-      .where('date', isGreaterThanOrEqualTo: dayKey(DateTime.now()))
-      .orderBy('date')
-      .snapshots()
-      .map((s) => s.docs.map(Tournament.fromDoc).toList());
+  /// Admin: tất cả giải. GET /tournaments?all=1
+  Future<List<Tournament>> getAll() async =>
+      asList(await _api.get('/tournaments', query: {'all': '1'}))
+          .map(Tournament.fromJson)
+          .toList();
 
-  Stream<Tournament> watchOne(String id) =>
-      _col.doc(id).snapshots().map(Tournament.fromDoc);
+  /// GET /tournaments/:id
+  Future<Tournament> getOne(String id) async =>
+      Tournament.fromJson(asMap(await _api.get('/tournaments/$id')));
 
-  /// Admin: tạo giải mới. Trả về id giải.
-  Future<String> create({
+  /// Admin: POST /tournaments
+  Future<Tournament> create({
     required String name,
     required String sport,
     required String venueId,
@@ -33,25 +31,20 @@ class TournamentService {
     required int fee,
     required int slots,
     required String format,
-  }) async {
-    if (!deadline.isBefore(date)) {
-      throw ArgumentError('Hạn đăng ký phải trước ngày thi đấu.');
-    }
-    if (slots <= 0) {
-      throw ArgumentError('Số suất phải lớn hơn 0.');
-    }
-    final ref = await _col.add({
-      'name': name.trim(),
-      'sport': sport,
-      'venueId': venueId,
-      'date': dayKey(date),
-      'deadline': dayKey(deadline),
-      'prize': prize.trim(),
-      'fee': fee,
-      'slots': slots,
-      'left': slots, // giải mới: còn đủ suất
-      'format': format.trim(),
-    });
-    return ref.id;
-  }
+  }) async =>
+      Tournament.fromJson(asMap(await _api.post(
+        '/tournaments',
+        auth: true,
+        body: {
+          'name': name,
+          'sport': sport,
+          'venueId': venueId,
+          'date': dayKey(date),
+          'deadline': dayKey(deadline),
+          'prize': prize,
+          'fee': fee,
+          'slots': slots,
+          'format': format,
+        },
+      )));
 }
