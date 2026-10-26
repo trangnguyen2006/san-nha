@@ -50,3 +50,5 @@ app.*.map.json
 node_modules/
 .env
 
+backend/serviceAccountKey.json
+*-service-account*.json
