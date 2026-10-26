@@ -112,9 +112,6 @@ const VENUES = {
   },
 };
 
-// Xóa 2 sân thêm thử trước đó (nếu đã lỡ chạy bản script cũ). Không có thì bỏ qua.
-const REMOVE = ["clt19", "pbswin"];
-
 // Ảnh sân: đặt file vào backend/public/images/venues/ rồi ghi tên file ở đây.
 // Ví dụ: v909: ['v909-1.jpg', 'v909-2.jpg'],  -> link: <BASE>/images/venues/v909-1.jpg
 const IMAGE_BASE = "https://san-nha-red.vercel.app/images/venues/";
