@@ -1,56 +1,154 @@
 # san_nha
+# Sân Nhà – Hướng dẫn làm việc nhóm & tiến độ
 
-# SAN-NHA-APP — KẾ HOẠCH HỌP NHÓM
+Hạn chót: **Thứ Bảy 31/10/2026**.
+Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: xem `README.md`.
 
-**Ngày họp:** 25/10/2026  
-**Mục tiêu:** Chốt chức năng cần làm, phân chia module và thống nhất kế hoạch hoàn thành MVP trong một tuần.
+## 1. Phân công
 
-## 1. Agenda cuộc họp hôm nay
+| Vai trò | Người | Thư mục / file phụ trách |
+| --- | --- | --- |
+| Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart` |
+| UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/`, `lib/main.dart`, điều hướng, trang đã chỉnh file theme có một số mã màu cần trinh bổ sung khi làm thêm | 
+| Module A – Tài khoản | Trinh | `lib/screens/auth/`, `lib/screens/user/account/` |
+| Module B – Xem sân & giải | Công | `lib/screens/user/home/`, `map/`, `venue/`, `tournament/` |
+| Module C – Đặt sân & thanh toán | Bảo | `lib/screens/user/booking/`, `payment/`, `activity/` |
+| Module D – Admin | Trang | `lib/screens/admin/` |
 
-| Nội dung | Kết quả cần đạt (Outcome) |
-|---|---|
-| Xem lại UI tham khảo | Thống nhất danh sách màn hình cần có và luồng sử dụng |
-| Chốt phạm vi MVP | Xác định chức năng bắt buộc và chức năng để sau |
-| Xác định dữ liệu và công nghệ | Thống nhất thông tin cần lưu, phương án database, cách đăng nhập và API dự kiến |
-| Chia module và giao việc | Mỗi người có module, thư mục phụ trách, branch và deadline |
-| Chốt lịch triển khai và GitHub | Thống nhất mốc hoàn thành, kiểm thử và tích hợp code |
+> Tên thư mục màn hình chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
 
-## 2. Phân chia module dự kiến
+## 2. Nội dung từng module
 
- Thành viên | Module phụ trách | Kết quả cần bàn giao | Deadline |
-|---|---|---|---|
-| Trưởng nhóm | Nền tảng ứng dụng, điều hướng, tích hợp và review code | Các module được tích hợp, ứng dụng chạy ổn định | 31/10 |
-| Thành viên 2 | Danh sách sân, tìm kiếm, lọc, chi tiết và quản lý sân | Các màn hình sân hoạt động theo yêu cầu | 30/10 |
-| Thành viên 3 | Đặt sân, lịch đặt, hủy đơn và giao diện quản lý đơn | Hoàn thành luồng đặt sân chính | 30/10 |
-| Thành viên 4 | Backend Node.js/Express, database và API | API hoạt động, dữ liệu được lưu và truy xuất | 31/10 |
+| Module | Màn hình | Gọi service |
+| --- | --- | --- |
+| Trinh – Tài khoản | Đăng ký, Đăng nhập, Quên mật khẩu, Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp | `AuthService`, `UserService` |
+| Công – Xem sân & giải | Trang chủ (tìm, lọc môn), Bản đồ, Chi tiết sân (thông tin + bảng giá), Giải đấu, Chi tiết giải | `VenueService`, `TournamentService` |
+| Bảo – Đặt sân & thanh toán | Chọn lịch (vãng lai / cố định), Biên lai thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải, Hoạt động của tôi, Biên lai | `BookingService` (`getTaken`, `quote`, `createCourtBooking`, `registerTournament`, `getMine`) |
+| Trang – Admin | Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy), Quản lý sân (thêm, sửa, tạm ngưng), Giải đấu, Tạo giải, Đối soát sao kê | `BookingService`, `VenueService`, `TournamentService`, `PaymentService` |
 
-*Phân công và deadline sẽ được xác nhận lại sau khi nhóm xem UI và đánh giá khối lượng công việc.*
+Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng thái đang tải / lỗi / trống · lỗi hiện `e.message` · bấm nút xong tải lại dữ liệu · màu chữ lấy từ `theme.dart`.
 
-## 3. Lịch triển khai trong tuần
+## 3. Tiến độ (tick khi xong)
 
-| Ngày | Công việc chính | Outcome |
-|---|---|---|
-| 25/10 | Họp, chốt MVP, dữ liệu, kiến trúc và phân công | Có kế hoạch chung và nhiệm vụ cụ thể |
-| 26/10 | Dựng UI bằng dữ liệu mẫu, thiết lập backend và database | Các thành viên bắt đầu code song song |
-| 27–28/10 | Hoàn thiện từng module và API ưu tiên | Các phần chức năng chạy được độc lập |
-| 29–30/10 | Kết nối API, tích hợp và kiểm thử luồng đặt sân | User và Admin thực hiện được các chức năng chính |
-| 31/10 | Sửa lỗi, ổn định ứng dụng và chuẩn bị demo | Có phiên bản hoàn chỉnh để trình diễn |
-| 01/11 | Dự kiến demo cuối cùng, nếu đúng hạn nộp | Bản demo sẵn sàng |
+> Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
 
-## 4. Kết quả bắt buộc sau cuộc họp
+### Thứ Hai 26/10 – Nền tảng
+- [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
+- [x] Server chạy trên Vercel — Trang
+- [x] Service Flutter gọi API, khóa Firestore — Trang
+- [x] Theme màu + font Montserrat — Trinh
+- [ ] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
 
-- [ ] Danh sách màn hình và chức năng MVP đã thống nhất.
-- [ ] Phạm vi chức năng ưu tiên và chức năng để sau đã rõ.
-- [ ] Đã quyết định phương án xác thực và cơ sở dữ liệu.
-- [ ] Đã xác định dữ liệu cần lưu và API ưu tiên cần xây dựng.
-- [ ] Mỗi thành viên có module, branch, đầu việc và deadline.
-- [ ] Đã thống nhất quy trình tạo Pull Request, review và merge vào `main`.
-- [ ] Mỗi người biết việc đầu tiên cần bắt đầu vào ngày 26/10.
+### Thứ Ba 27/10 – Gộp nền & chia việc
+- [ ] UI mẫu push lên `main` — Trinh
+- [ ] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
+- [ ] API import sao kê + `PaymentService` — Trang
+- [ ] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang
+- [ ] A: Đăng ký, Đăng nhập — Trinh
+- [ ] B: Trang chủ, Chi tiết sân — Công
+- [ ] C: Chọn lịch (hiện ô đã kín, tính tiền) — Bảo
+- [ ] D: Đơn đặt, Chi tiết đơn (duyệt / từ chối / hủy) — Trang
 
-## 5. Quy ước làm việc
+### Thứ Tư 28/10 – Làm module
+- [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu — Trinh
+- [ ] B: Giải đấu, Chi tiết giải, Bản đồ — Công
+- [ ] C: Thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải — Bảo
+- [ ] D: Quản lý sân (thêm, sửa, tạm ngưng) — Trang
 
-- Mỗi người làm trên branch riêng, không code trực tiếp trên `main`.
-- Frontend có thể dùng dữ liệu mẫu trong khi backend phát triển API.
-- Backend và frontend thống nhất cấu trúc dữ liệu trước khi kết nối.
-- Tích hợp code từng phần từ ngày 27–28/10, không chờ đến cuối tuần.
-- Ưu tiên hoàn thành luồng **xem sân → chọn giờ → đặt sân → xem lịch đặt** trước các chức năng nâng cao.
+### Thứ Năm 29/10 – Hoàn thiện module, mở Pull Request
+- [ ] A: Chặn chức năng cần đăng nhập, quay lại đúng màn sau khi đăng nhập — Trinh
+- [ ] B: Kéo xuống tải lại, trạng thái trống / lỗi — Công
+- [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn) — Bảo
+- [ ] D: Giải đấu, Tạo giải, Đối soát sao kê — Trang
+- [ ] Mỗi module mở Pull Request — Cả nhóm
+
+### Thứ Sáu 30/10 – Gộp & kiểm thử
+- [ ] Review và merge lần lượt từng PR — Trang + Trinh
+- [ ] Chạy thử trọn luồng khách: đăng ký → đặt sân → chuyển khoản — _Cả nhóm_
+- [ ] Chạy thử trọn luồng admin: đối soát → duyệt → khách thấy Đã duyệt — _Cả nhóm_
+- [ ] Sửa lỗi phát hiện khi chạy thử — _Người phụ trách module_
+- [ ] Bộ Postman export vào `backend/postman/` — Trang
+
+### Thứ Bảy 31/10 – Demo
+- [ ] Chuẩn bị dữ liệu demo + file sao kê mẫu — Trang
+- [ ] Tập demo 1 lượt (khách → admin → đối soát) — _Cả nhóm_
+- [ ] Nộp bài / demo với thầy — _Cả nhóm_
+
+## LƯU Ý THỜI GIAN MN ĐƯA CODE LÊN GITHUB VÀ THỜI GIAN MỌI NGƯỜI LẤY VỀ NÀY QUAN TRỌNG NHA ##
+### Mỗi ngày
+- **Pull Request (PR):** báo cho nhóm là mình đã đẩy code lên GitHub và nhờ gộp vào code chung.
+- **Merge:** gộp PR đó vào code chung của nhóm (nhánh `main`).
+- **`git pull origin main`:** kéo code chung mới nhất từ GitHub về máy mình.
+
+| Giờ | Việc |
+| --- | --- |
+| Trước **22:00** | Push và mở Pull Request cho phần đã chạy được (không cần xong cả module, cái nào làm được rồi cứ đẩy lên) |
+| **22:00 – 24:00** | Xuân Trang kiểm thử và merge **lần lượt từng Pull Request** |
+| Sau khi merge | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
+
+- PR (báo cho nhóm là mình đã đẩy code lên GitHub) mở sau 22:00 để sang tối hôm sau (trừ sửa lỗi gấp).
+- Người duyệt và merge: **Xuân Trang**. PR của Trang do ....... duyệt. **Không tự merge PR của mình.**
+- Thứ tự merge: phần dùng chung trước (`theme.dart`, `widgets`, `services`, `models`), rồi module ít phụ thuộc (Trinh, Công), sau đó Bảo, Trang.
+- Merge **nhỏ và thường xuyên**, đừng dồn một PR khổng lồ vào ngày cuối.
+
+### Biết khi nào có code mới
+
+- Xem tin nhắn nhóm sau mỗi lần merge.
+- Hoặc tự kiểm tra: `git fetch` rồi `git status`. Thấy `behind 'origin/main'` là có code mới.
+- Cần chức năng người khác chưa merge: làm tạm bằng dữ liệu giả, có rồi thì thay vào. Không ngồi chờ.
+
+### Mốc chốt
+
+| Thời điểm | Mốc |
+| --- | --- |
+| **Thứ Năm 29/10, 22:00** | Hạn chót mở PR cho mọi chức năng chính |
+| **Thứ Sáu 30/10, 23:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
+| **Thứ Bảy 31/10** | Không merge nữa, chỉ tập demo trên bản đã chốt |
+
+## 4. Hướng dẫn GitHub cho từng người 
+### Lần đầu
+```
+git clone https://github.com/trangnguyen2006/san-nha.git
+cd san-nha
+flutter pub get
+```
+
+### Bắt đầu module (một lần)
+```
+git checkout main
+git pull
+git checkout -b module-a-tai-khoan        # đặt tên theo module của mình
+```
+
+### Mỗi ngày
+```
+git checkout module-a-tai-khoan           # vào đúng branch của mình
+git pull origin main                      # lấy code mới nhất của nhóm
+# ... làm việc ...
+git add .
+git commit -m "A: man dang nhap goi AuthService"
+git push -u origin module-a-tai-khoan     # lần sau chỉ cần: git push
+```
+
+### Gộp vào main
+1. Lên GitHub, bấm **Compare & pull request** (hoặc tab **Pull requests → New**).
+2. Chọn `base: main` ← `compare: branch của mình`, ghi ngắn đã làm gì.
+3. Nhờ 1 bạn xem, chạy thử. Ổn thì bấm **Merge pull request**.
+4. Merge xong, mọi người `git pull origin main` vào branch của mình.
+
+### Khi bị xung đột (conflict)
+- VS Code tô 2 phần: **Current** (của mình) và **Incoming** (của người khác).
+- Chọn **Accept Current / Incoming / Both** cho đúng, xóa hết dấu `<<<<<<<`, `=======`, `>>>>>>>`.
+- `git add .` → `git commit` → `git push`.
+- Không chắc thì hỏi người viết phần kia, **đừng xóa code của người khác**.
+
+## 5. Quy tắc chung
+
+- **Không push thẳng lên `main`.** Mọi thứ vào `main` qua Pull Request.
+- **Không dùng `git push --force`.**
+- **Không đẩy** `serviceAccountKey.json`, `.env` (đã chặn trong `.gitignore`).
+- Chỉ sửa file của mình. File dùng chung (`main.dart`, `theme.dart`, `pubspec.yaml`, `services/`, `models/`): **báo người phụ trách**.
+- Thêm thư viện: báo nhóm trước, thêm xong push ngay.
+- Commit nhỏ, ghi rõ module ở đầu: `Trinh: ...`, `Công: ...`, `Bảo: ...`, `Trang: ...`, `BE: ...`.
+- Push code backend lên `main` là **server Vercel cập nhật ngay**: chạy thử trên máy trước khi push.
+- Cần hàm API mới: nhắn Trang, đừng tự gọi Firestore trong màn hình.
