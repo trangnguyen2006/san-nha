@@ -133,8 +133,8 @@ git push -u origin module-a-tai-khoan     # lần sau chỉ cần: git push
 ### Gộp vào main
 1. Lên GitHub, bấm **Compare & pull request** (hoặc tab **Pull requests → New**).
 2. Chọn `base: main` ← `compare: branch của mình`, ghi ngắn đã làm gì.
-3. Nhờ 1 bạn xem, chạy thử. Ổn thì bấm **Merge pull request**.
-4. Merge xong, mọi người `git pull origin main` vào branch của mình.
+3. Nhờ 1 bạn xem, chạy thử. Không tự bấm merge pull nếu chưa kiểm trang hoặc nhờ Trang bấm **Merge pull request**.
+4. Merge xong, mọi người `git pull origin main` vào branch của mình sau 6h sáng
 
 ### Khi bị xung đột (conflict)
 - VS Code tô 2 phần: **Current** (của mình) và **Incoming** (của người khác).
