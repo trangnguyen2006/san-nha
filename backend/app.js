@@ -32,11 +32,18 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, (err) => {
-  if (err) {
-    console.error(`Không mở được cổng ${PORT}: ${err.message}`);
-    console.error("Có thể một server khác đang chạy. Tắt nó rồi chạy lại.");
-    process.exit(1);
-  }
-  console.log(`Sân Nhà API đang chạy tại http://localhost:${PORT}`);
-});
+
+// Chạy trên máy mình (npm run dev): tự mở cổng.
+// Chạy trên Vercel: Vercel tự lo, chỉ cần export app.
+if (require.main === module) {
+  app.listen(PORT, (err) => {
+    if (err) {
+      console.error(`Không mở được cổng ${PORT}: ${err.message}`);
+      console.error("Có thể một server khác đang chạy. Tắt nó rồi chạy lại.");
+      process.exit(1);
+    }
+    console.log(`Sân Nhà API đang chạy tại http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
