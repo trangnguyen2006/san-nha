@@ -30,7 +30,7 @@ class TournamentListPage extends StatelessWidget {
           final now = DateTime.now();
           return ListView.separated(
             itemCount: list.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final t = list[i];
               return ListTile(

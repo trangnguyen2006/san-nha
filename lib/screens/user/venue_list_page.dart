@@ -28,7 +28,7 @@ class VenueListPage extends StatelessWidget {
           }
           return ListView.separated(
             itemCount: venues.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final v = venues[i];
               return ListTile(
