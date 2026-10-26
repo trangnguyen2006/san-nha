@@ -19,7 +19,7 @@ app.use("/venues", require("./routes/venues"));
 app.use("/users", require("./routes/users"));
 app.use("/tournaments", require("./routes/tournaments"));
 app.use("/bookings", require("./routes/bookings"));
-
+app.use("/payments", require("./routes/payments"));
 // Gọi sai địa chỉ
 app.use((req, res) => res.status(404).json({ error: "Không tìm thấy API." }));
 
@@ -31,7 +31,6 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Lỗi máy chủ." });
 });
-app.use("/payments", require("./routes/payments"));
 
 const PORT = process.env.PORT || 3000;
 
