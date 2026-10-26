@@ -84,7 +84,7 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 | --- | --- |
 | Trước **22:00** | Push và mở Pull Request cho phần đã chạy được (không cần xong cả module, cái nào làm được rồi cứ đẩy lên) |
 | **22:00 – 24:00** | Xuân Trang kiểm thử và merge **lần lượt từng Pull Request** |
-| Sau khi merge | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
+| Trước **6:00** sáng | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
 
 - PR (báo cho nhóm là mình đã đẩy code lên GitHub) mở sau 22:00 để sang tối hôm sau (trừ sửa lỗi gấp).
 - Người duyệt và merge: **Xuân Trang**. PR của Trang do ....... duyệt. **Không tự merge PR của mình.**
