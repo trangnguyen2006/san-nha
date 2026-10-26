@@ -13,7 +13,9 @@
   "type": "commonjs",
   "dependencies": {
     "dotenv": "^18.0.9",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
-    "firebase-admin": "^13.10.0"
+    "firebase-admin": "^13.10.0",
+    "multer": "^2.5.0"
   }
 }

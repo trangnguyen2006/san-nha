@@ -1,0 +1,50 @@
+import 'api_client.dart';
+
+/// Một dòng sao kê sau khi đối soát.
+class ImportRow {
+  final int row;
+  final String time;
+  final int? amount;
+  final String content;
+  final String? code;
+  final int? expected; // tổng tiền của đơn (nếu tìm thấy)
+  final String? customer;
+  final String result; // matched | mismatch | not_found | no_code | not_transfer | cancelled | duplicate
+  final String resultLabel;
+
+  ImportRow.fromJson(Map<String, dynamic> d)
+      : row = (d['row'] as num).toInt(),
+        time = d['time'] ?? '',
+        amount = (d['amount'] as num?)?.toInt(),
+        content = d['content'] ?? '',
+        code = d['code'],
+        expected = (d['expected'] as num?)?.toInt(),
+        customer = d['customer'],
+        result = d['result'] ?? '',
+        resultLabel = d['resultLabel'] ?? '';
+}
+
+/// Kết quả một lần tải sao kê.
+class ImportResult {
+  final Map<String, int> summary;
+  final List<ImportRow> rows;
+
+  ImportResult.fromJson(Map<String, dynamic> d)
+      : summary = asMap(d['summary'])
+            .map((k, v) => MapEntry(k, (v as num).toInt())),
+        rows = asList(d['rows']).map(ImportRow.fromJson).toList();
+
+  int get matched => summary['matched'] ?? 0;
+  int get mismatch => summary['mismatch'] ?? 0;
+}
+
+/// API đối soát thanh toán (admin).
+class PaymentService {
+  final _api = ApiClient.instance;
+
+  /// Tải file sao kê .xlsx lên, nhận lại kết quả khớp từng dòng.
+  Future<ImportResult> importStatement(
+          {required List<int> bytes, required String filename}) async =>
+      ImportResult.fromJson(asMap(await _api.upload('/payments/import',
+          bytes: bytes, filename: filename)));
+}

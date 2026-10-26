@@ -3,6 +3,7 @@ const express = require("express");
 
 const app = express();
 app.use(express.json());
+app.use(express.static(require("path").join(__dirname, "public")));
 
 // Express 5: không gửi body thì req.body là undefined -> đổi thành {}
 app.use((req, res, next) => {
@@ -30,6 +31,7 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Lỗi máy chủ." });
 });
+app.use("/payments", require("./routes/payments"));
 
 const PORT = process.env.PORT || 3000;
 

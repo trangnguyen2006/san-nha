@@ -61,6 +61,23 @@ class ApiClient {
       _send(() async => _http.patch(_uri(path),
           headers: await _headers(auth), body: jsonEncode(body ?? {})));
 
+  /// Tải file lên (multipart/form-data). Luôn cần đăng nhập.
+  Future<dynamic> upload(
+    String path, {
+    required List<int> bytes,
+    required String filename,
+    String field = 'file',
+  }) =>
+      _send(() async {
+        final req = http.MultipartRequest('POST', _uri(path));
+        final headers = await _headers(true);
+        headers.remove('Content-Type'); // để http tự đặt kiểu multipart
+        req.headers.addAll(headers);
+        req.files.add(
+            http.MultipartFile.fromBytes(field, bytes, filename: filename));
+        return http.Response.fromStream(await _http.send(req));
+      });
+
   Future<dynamic> _send(Future<http.Response> Function() call) async {
     http.Response res;
     try {
