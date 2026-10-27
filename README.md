@@ -10,7 +10,7 @@ Acc admin:
     "email": "sannha102026@gmail.com",
     "password": "sannha@"
 
-Hạn chót: **Thứ Bảy 31/10/2026**.
+Hạn chót: **Chủ Nhật 1/11/2026**.
 Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: xem `README.md`.
 Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp đúng tiền: thêm một dòng trong routes/payments.js.
 
