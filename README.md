@@ -135,7 +135,7 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 | --- | --- |
 | **Thứ Sáu 30/10, 3:00** | Hạn chót mở PR cho mọi chức năng chính |
 | **Thứ Bảy 31/10, 3:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
-| **Thứ Bảy 31/10** | Không merge nữa, chỉ tập demo trên bản đã chốt |
+| **Chủ nhật 1/11, 7:00** | Không merge nữa, chỉ tập demo trên bản đã chốt |
 
 ## 4. Hướng dẫn GitHub cho từng người 
 ### Lần đầu
