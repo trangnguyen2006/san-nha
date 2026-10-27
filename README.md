@@ -21,9 +21,9 @@ Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp 
 | Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart`, `lib/core/booking_rules.dart`, `lib/core/dates.dart`, `lib/widgets/payment_badge.dart` |
 | UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/` (trừ `payment_badge.dart`), `lib/main.dart`, `pubspec.yaml`; điều hướng: `lib/core/app_routes.dart`, `lib/screens/user/user_shell.dart`, `lib/screens/admin/admin_shell.dart`; `lib/core/formatters.dart`; `lib/mock/mock_data.dart` (xoá dần khi nối service) |
 | Module A – Tài khoản & sân (admin) | Trinh | `lib/screens/auth/`, `lib/screens/user/account/`, `lib/screens/admin/account/`, `lib/screens/admin/venues/` |
-| Module B – Sân, giải & thông báo | Công | `lib/screens/user/home/` (gồm màn Thông báo), `map/`, `venue/`, `tournament/`, `lib/screens/admin/tournaments/` |
+| Module B – Sân, giải & thông báo | Trang | `lib/screens/user/home/` (gồm màn Thông báo), `map/`, `venue/`, `tournament/`, `lib/screens/admin/tournaments/` |
 | Module C – Đặt sân & thanh toán | Bảo | `lib/screens/user/booking/`, `payment/`, `activity/` |
-| Module D – Đơn & đối soát (admin) | Xuân Trang | `lib/screens/admin/home/`, `admin/orders/`, `admin/reconcile/`, `admin/widgets/` |
+| Module D – Đơn & đối soát (admin) | Công | `lib/screens/admin/home/`, `admin/orders/`, `admin/reconcile/`, `admin/widgets/` |
 
 > Tên thư mục chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
 > File dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart, pubspec.yaml): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh. Riêng `payment_badge.dart` cần đổi thì nhắn Xuân Trang.
@@ -34,12 +34,12 @@ Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp 
 | Module | Màn hình | Gọi service |
 | --- | --- | --- |
 | Trinh – Tài khoản & sân (admin) | **Khách:** Đăng ký, OTP, Đăng nhập, Quên MK, Tài khoản, Thông tin, Đổi MK, Trợ giúp · **Admin:** Tài khoản, Thông tin, Đổi MK, Quản lý sân, Chi tiết sân, Thêm/sửa sân | `AuthService`, `UserService`, `VenueService` |
-| Công – Sân, giải & thông báo | **Khách:** Trang chủ, Bản đồ, Chi tiết sân, Giải đấu, Chi tiết giải, Thông báo · **Admin:** Giải đấu, Chi tiết giải, Tạo giải | `VenueService`, `TournamentService`, `BookingService` |
+| Trang – Sân, giải & thông báo | **Khách:** Trang chủ, Bản đồ, Chi tiết sân, Giải đấu, Chi tiết giải, Thông báo · **Admin:** Giải đấu, Chi tiết giải, Tạo giải | `VenueService`, `TournamentService`, `BookingService` |
 | Bảo – Đặt sân & thanh toán | Chọn lịch, Biên lai thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải, Hoạt động của tôi, Biên lai | `BookingService` |
-| Trang – Đơn & đối soát (admin) | Trang chủ admin, Đơn đặt, Chi tiết đơn, Đối soát | `BookingService`, `PaymentService` |
+| Công – Đơn & đối soát (admin) | Trang chủ admin, Đơn đặt, Chi tiết đơn, Đối soát | `BookingService`, `PaymentService` |
 
 Nhãn trạng thái tiền (Chưa nhận tiền / Đã nhận tiền / Lệch số tiền) admin và bạn thanh toán tự chốt widget dùng lib/widgets/payment_badge.dart
-Hiện giữ vô thời hạn: chỗ 
+Hiện giữ vô thời hạn: chỗ, giữ cái 10p xuống 5p
 
 Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng thái đang tải / lỗi / trống · lỗi hiện `e.message` · bấm nút xong tải lại dữ liệu · màu chữ lấy từ `theme.dart`.
 
@@ -70,26 +70,26 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 
 ### Thứ Tư 28/10 – Code ngày 1
 - [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
-- [ ] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Công
+- [ ] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Trang
 - [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
 Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.code, booking.total → Tôi đã thanh toán” — Bảo
-- [ ] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Trang
+- [ ] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Công
 
 ### Thứ Năm 29/10 – Code ngày 2
 - [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
-- [ ] B: Giải đấu, Chi tiết giải, Thông báo — Công
+- [ ] B: Giải đấu, Chi tiết giải, Thông báo — Trang
 - [ ] C: Mã QR (**mã đơn làm nội dung chuyển khoản, có nút Sao chép**), Gửi yêu cầu, Đăng ký giải — Bảo
-- [ ] **D: Màn Đối soát sao kê — Trang, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
+- [ ] **D: Màn Đối soát sao kê — Công, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
 
 ### Thứ Sáu 30/10 – Code ngày 3
 - [ ] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
 - [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Công
 - [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
-- [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Trang**
+- [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
 
 ### Thứ Bảy 31/10 – Hoàn thiện (22:00 chốt code)
 - [ ] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
-- [ ] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Công
+- [ ] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
 - [ ] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
 - [ ] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
 - [ ] Mở PR phần cuối của module trước 22:00 — _Cả nhóm_
@@ -114,11 +114,11 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 | Giờ | Việc |
 | --- | --- |
-| Trước **22:00** | Push và mở Pull Request cho phần đã chạy được (không cần xong cả module, cái nào làm được rồi cứ đẩy lên) |
-| **22:00 – 24:00** | Xuân Trang kiểm thử và merge **lần lượt từng Pull Request** |
-| Trước **6:00** sáng | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
+| Đúng **3:00** | Push và mở Pull Request cho phần đã chạy được (không cần xong cả module, cái nào làm được rồi cứ đẩy lên) |
+| **7:00** - **9:00** | Xuân Trang kiểm thử và merge **lần lượt từng Pull Request** |
+| Trước **9:00** sáng | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
 
-- PR (báo cho nhóm là mình đã đẩy code lên GitHub) mở sau 22:00 để sang tối hôm sau (trừ sửa lỗi gấp).
+- PR (báo cho nhóm là mình đã đẩy code lên GitHub) lúc 3:00 để sang tối hôm sau (trừ sửa lỗi gấp).
 - Người duyệt và merge: **Xuân Trang**. PR của Trang do ....... duyệt. **Không tự merge PR của mình.**
 - Thứ tự merge: phần dùng chung trước (`theme.dart`, `widgets`, `services`, `models`), rồi module ít phụ thuộc (Trinh, Công), sau đó Bảo, Trang.
 - Merge **nhỏ và thường xuyên**, đừng dồn một PR khổng lồ vào ngày cuối.
@@ -133,8 +133,8 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 | Thời điểm | Mốc |
 | --- | --- |
-| **Thứ Năm 29/10, 22:00** | Hạn chót mở PR cho mọi chức năng chính |
-| **Thứ Sáu 30/10, 23:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
+| **Thứ Sáu 30/10, 3:00** | Hạn chót mở PR cho mọi chức năng chính |
+| **Thứ Bảy 31/10, 3:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
 | **Thứ Bảy 31/10** | Không merge nữa, chỉ tập demo trên bản đã chốt |
 
 ## 4. Hướng dẫn GitHub cho từng người 
