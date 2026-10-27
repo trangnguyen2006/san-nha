@@ -36,8 +36,8 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
 - [x] Server chạy trên Vercel — Trang
 - [x] Service Flutter gọi API, khóa Firestore — Trang
-- [ ] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
-- [ ] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
+- [x] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
+- [x] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
 - [ ] API import sao kê + `PaymentService` — Trang
 - [ ] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
 
