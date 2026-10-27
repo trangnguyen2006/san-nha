@@ -8,14 +8,17 @@ Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: 
 
 | Vai trò | Người | Thư mục / file phụ trách |
 | --- | --- | --- |
-| Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart` |
-| UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/`, `lib/main.dart`, điều hướng, trang đã chỉnh file theme có một số mã màu cần trinh bổ sung khi làm thêm | 
+| Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart`, lib/core/booking_rules.dart, lib/core/dates.dart |
+| UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/`, `lib/main.dart`, điều hướng:  lib/core/app_routes.dart, lib/screens/user/user_shell.dart, lib/screens/admin/admin_shell.dart; lib/core/formatters.dart; lib/mock/mock_data.dart (dữ liệu giả, xoá dần khi nối service) | 
 | Module A – Tài khoản | Trinh | `lib/screens/auth/`, `lib/screens/user/account/` |
-| Module B – Xem sân & giải | Công | `lib/screens/user/home/`, `map/`, `venue/`, `tournament/` |
+| Module B – Xem sân & giải | Công | `lib/screens/user/home/ (bao gồm cả màn thông báo)`, `map/`, `venue/`, `tournament/` |
 | Module C – Đặt sân & thanh toán | Bảo | `lib/screens/user/booking/`, `payment/`, `activity/` |
-| Module D – Admin | Trang | `lib/screens/admin/` |
+| Module D – Admin | Trang | `lib/screens/admin/, admin/widgets/; trừ admin_shell.dart là điều hướng của Trinh` |
 
 > Tên thư mục màn hình chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
+> Các file dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh.
+>	Mỗi màn có ghi TODO(tên): mở tab Problems trong VS Code để thấy chỗ mình cần nối service.
+
 
 ## 2. Nội dung từng module
 
@@ -31,13 +34,14 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 ## 3. Tiến độ (tick khi xong)
 
 > Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
+> “Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.”
 
 ### Thứ Hai 26/10 – Nền tảng
 - [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
 - [x] Server chạy trên Vercel — Trang
 - [x] Service Flutter gọi API, khóa Firestore — Trang
 - [X] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
-- [ ] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
+- [X] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh, không tính thanh toán
 - [X] API import sao kê + `PaymentService` — Trang, còn thiếu 1 status thanh toán
 - [X] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
 
@@ -63,7 +67,6 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [ ] Mỗi module mở Pull Request — Cả nhóm
 
 ### Thứ Sáu 30/10 – Gộp & kiểm thử
-- [ ] Review và merge lần lượt từng PR — Trang + Trinh
 - [ ] Chạy thử trọn luồng khách: đăng ký → đặt sân → chuyển khoản — _Cả nhóm_
 - [ ] Chạy thử trọn luồng admin: đối soát → duyệt → khách thấy Đã duyệt — _Cả nhóm_
 - [ ] Sửa lỗi phát hiện khi chạy thử — _Người phụ trách module_
