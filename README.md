@@ -1,26 +1,21 @@
 # san_nha
 # Sân Nhà – Hướng dẫn làm việc nhóm & tiến độ
 
+XEM FILE README HIỆN TẠI 26/10
+https://github.com/trangnguyen2006/san-nha/blob/main/README.md 
+
+SEVER:  san-nha-red.vercel.app : gắn đuôi thêm phía sau thì nó mới hiện, có thẻ làm trong postman kiểm tra sever hoạt động không
+
+Acc admin:
+    "email": "sannha102026@gmail.com",
+    "password": "sannha@"
+
 Hạn chót: **Thứ Bảy 31/10/2026**.
 Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: xem `README.md`.
 Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp đúng tiền: thêm một dòng trong routes/payments.js.
 
 ## 1. Phân công
 
-| Vai trò | Người | Thư mục / file phụ trách |
-| --- | --- | --- |
-| Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart`, `lib/core/booking_rules.dart`, `lib/core/dates.dart` |
-| UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/`, `lib/main.dart`, `pubspec.yaml`; điều hướng: `lib/core/app_routes.dart`, `lib/screens/user/user_shell.dart`, `lib/screens/admin/admin_shell.dart`; `lib/core/formatters.dart`; `lib/mock/mock_data.dart` (xoá dần khi nối service) |
-| Module A – Tài khoản | Trinh | `lib/screens/auth/`, `lib/screens/user/account/` |
-| Module B – Sân, giải & thông báo | Công | `lib/screens/user/home/` (gồm màn Thông báo), `map/`, `venue/`, `tournament/` |
-| Module C – Đặt sân & thanh toán | Bảo | `lib/screens/user/booking/`, `payment/`, `activity/` |
-| Module D – Admin | Xuân Trang | `lib/screens/admin/` (gồm `admin/widgets/`), trừ `admin_shell.dart` |
-
-> Tên thư mục chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
-> File dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart, pubspec.yaml): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh.
-> Mỗi màn có ghi TODO(tên): mở tab Problems trong VS Code để thấy chỗ cần nối service.
-
-Phòng hờ:
 | Vai trò | Người | Thư mục / file phụ trách |
 | --- | --- | --- |
 | Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart`, `lib/core/booking_rules.dart`, `lib/core/dates.dart`, `lib/widgets/payment_badge.dart` |
@@ -38,14 +33,6 @@ Phòng hờ:
 ## 2. Nội dung từng module
 | Module | Màn hình | Gọi service |
 | --- | --- | --- |
-| Trinh – Tài khoản | Đăng ký, OTP, Đăng nhập, Quên MK, Tài khoản, Thông tin, Đổi MK, Trợ giúp | `AuthService`, `UserService` |
-| Công – Sân, giải & thông báo | Trang chủ, Bản đồ, Chi tiết sân, Giải đấu, Chi tiết giải, Thông báo | `VenueService`, `TournamentService`, `BookingService` |
-| Bảo – Đặt sân & thanh toán | Chọn lịch, Biên lai thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải, Hoạt động của tôi, Biên lai | `BookingService` |
-| Trang – Admin | Trang chủ, Đơn đặt, Chi tiết đơn, Quản lý sân, Chi tiết sân, Thêm/sửa sân, Giải đấu, Chi tiết giải, Tạo giải, Tài khoản, Thông tin, Đổi MK | `BookingService`, `VenueService`, `TournamentService`, `UserService` |
-
-Phòng hờ:
-| Module | Màn hình | Gọi service |
-| --- | --- | --- |
 | Trinh – Tài khoản & sân (admin) | **Khách:** Đăng ký, OTP, Đăng nhập, Quên MK, Tài khoản, Thông tin, Đổi MK, Trợ giúp · **Admin:** Tài khoản, Thông tin, Đổi MK, Quản lý sân, Chi tiết sân, Thêm/sửa sân | `AuthService`, `UserService`, `VenueService` |
 | Công – Sân, giải & thông báo | **Khách:** Trang chủ, Bản đồ, Chi tiết sân, Giải đấu, Chi tiết giải, Thông báo · **Admin:** Giải đấu, Chi tiết giải, Tạo giải | `VenueService`, `TournamentService`, `BookingService` |
 | Bảo – Đặt sân & thanh toán | Chọn lịch, Biên lai thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải, Hoạt động của tôi, Biên lai | `BookingService` |
@@ -57,64 +44,6 @@ Hiện giữ vô thời hạn: chỗ
 Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng thái đang tải / lỗi / trống · lỗi hiện `e.message` · bấm nút xong tải lại dữ liệu · màu chữ lấy từ `theme.dart`.
 
 ## 3. Tiến độ (tick khi xong)
-
-> Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
-> “Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.”
-> Hạn: 22:00 Thứ Bảy 31/10 chốt code · Thứ Hai 2/11 demo.
-
-### Thứ Hai 26/10 – Nền tảng
-- [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
-- [x] Server chạy trên Vercel — Trang
-- [x] Service Flutter gọi API, khóa Firestore — Trang
-- [x] Theme màu + font Montserrat — Trang (theme + font), Trinh (màu bổ sung)
-- [x] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
-- [x] Địa chỉ thật + tọa độ + ảnh cho 12 sân — Trang
-
-### Thứ Ba 27/10 – Họp, gộp nền & chia việc
-- [ ] Họp chốt thanh toán và cách chia việc — _Cả nhóm_
-- [ ] UI mẫu push lên `main` — Trinh
-- [ ] Khai báo tên route cho mọi màn trong `app_routes.dart` — Trinh
-- [ ] Cấu hình tài khoản nhận tiền (số tài khoản demo) trong `lib/core/api_config.dart` — Trang
-- [ ] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
-
-### Thứ Tư 28/10 – Code ngày 1
-- [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
-- [ ] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Công
-- [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục) — Bảo
-- [ ] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Trang
-
-### Thứ Năm 29/10 – Code ngày 2
-- [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
-- [ ] B: Giải đấu, Chi tiết giải, Thông báo — Công
-- [ ] C: Mã QR, Gửi yêu cầu, Đăng ký giải — Bảo
-- [ ] D: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trang
-
-### Thứ Sáu 30/10 – Code ngày 3
-- [ ] A: Chặn chức năng cần đăng nhập, quay lại đúng màn sau khi đăng nhập — Trinh
-- [ ] B: Bản đồ — Công
-- [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn) — Bảo
-- [ ] D: Giải đấu, Chi tiết giải, Tạo giải (admin) — Trang
-
-### Thứ Bảy 31/10 – Hoàn thiện (22:00 chốt code)
-- [ ] A: Đăng nhập vào đúng app theo vai trò (khách / admin) — Trinh
-- [ ] B: Kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Công
-- [ ] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
-- [ ] D: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (admin) — Trang
-- [ ] Mở PR phần cuối của module trước 22:00 — _Cả nhóm_
-
-### Chủ Nhật 1/11 – Gộp & kiểm thử
-- [ ] Merge PR cuối của Thứ Bảy (buổi sáng) — Trang + Trinh
-- [ ] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
-- [ ] Chạy thử luồng admin: duyệt / từ chối / hủy → khách thấy đúng trạng thái — _Cả nhóm_
-- [ ] Sửa lỗi phát hiện khi chạy thử (PR sửa lỗi merge ngay trong ngày) — _Người phụ trách module_
-- [ ] Chuẩn bị dữ liệu demo (tài khoản khách, admin, đơn mẫu) — Trang
-
-### Thứ Hai 2/11 – Demo
-- [ ] Tập demo 1 lượt buổi sáng (khách đặt sân → admin duyệt → khách thấy Đã duyệt) — _Cả nhóm_
-- [ ] Demo — _Cả nhóm_
-
-**TH2: Có đối **
-
 > Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
 > Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.
 > Thanh toán: admin import sao kê .xlsx; đơn chuyển khoản khớp đúng tiền tự chuyển sang Đã duyệt; lệch tiền và thanh toán trực tiếp vẫn duyệt tay.
