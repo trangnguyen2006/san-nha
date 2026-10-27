@@ -113,7 +113,7 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [ ] Tập demo 1 lượt buổi sáng (khách đặt sân → admin duyệt → khách thấy Đã duyệt) — _Cả nhóm_
 - [ ] Demo — _Cả nhóm_
 
-TH2: Có đối 
+**TH2: Có đối **
 
 > Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
 > Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.
@@ -142,14 +142,15 @@ TH2: Có đối
 ### Thứ Tư 28/10 – Code ngày 1
 - [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
 - [ ] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Công
-- [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục) — Bảo
+- [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
+Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.code, booking.total → Tôi đã thanh toán” — Bảo
 - [ ] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Trang
 
 ### Thứ Năm 29/10 – Code ngày 2
 - [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
 - [ ] B: Giải đấu, Chi tiết giải, Thông báo — Công
 - [ ] C: Mã QR (**mã đơn làm nội dung chuyển khoản, có nút Sao chép**), Gửi yêu cầu, Đăng ký giải — Bảo
-- [ ] **D: Màn Đối soát sao kê — Trang**
+- [ ] **D: Màn Đối soát sao kê — Trang, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
 
 ### Thứ Sáu 30/10 – Code ngày 3
 - [ ] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
