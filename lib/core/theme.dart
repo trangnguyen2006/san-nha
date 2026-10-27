@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Bảng màu Sân Nhà (theo style guide của nhóm).
+/// Bảng màu Sân Nhà (theo style guide của nhóm + prototype HTML).
 class AppColors {
   AppColors._();
 
   static const primary = Color(
     0xFF65B741,
-  ); // Primary Green: màu chủ đạo, nút đặt sân, trạng thái được chọn
+  ); // Primary Green: màu chủ đạo, trạng thái được chọn, viền ô đang nhập
   static const darkGreen = Color(
     0xFF2D6A32,
-  ); // Dark Green: tiêu đề, icon, thành phần nhấn mạnh
+  ); // Dark Green: header, nút chính, tiêu đề, icon, giá tiền
   static const lime = Color(
     0xFFC7F36B,
-  ); // Lime Green: điểm nhấn thể thao, khuyến mãi, chi tiết đồ họa
+  ); // Lime Green: điểm nhấn thể thao, nền logo
   static const lightGreen = Color(
     0xFFF2F8EC,
   ); // Light Green: nền thẻ sân, vùng thông tin phụ
@@ -25,21 +25,45 @@ class AppColors {
     0xFFE5EAE3,
   ); // Border Gray: viền thẻ, đường phân cách
 
-  // ---- Màu bổ sung: style guide chưa có, nhóm xem lại và chốt ----
-  static final textMuted = text.withValues(alpha: 0.6); // chữ phụ, mô tả nhỏ
-  static const pending = Color(0xFFB7791F); // nhãn Chờ duyệt (cam)
-  static const pendingBg = Color(0xFFFFF4DC);
+  // ---- Màu bổ sung (Trinh chốt theo prototype) ----
+  static const textMuted = Color(0xFF5B675E); // chữ phụ, mô tả nhỏ
+  static const pending = Color(0xFF8A5300); // nhãn Chờ duyệt (cam)
+  static const pendingBg = Color(0xFFFFF2DC);
   static const approved = darkGreen; // nhãn Đã duyệt
-  static const approvedBg = lightGreen;
-  static const cancelled = Color(0xFFC0392B); // nhãn Đã hủy (đỏ)
-  static const cancelledBg = Color(0xFFFDECEA);
+  static const approvedBg = Color(0xFFE3F2E3);
+  static const cancelled = Color(0xFFB42318); // nhãn Đã hủy (đỏ)
+  static const cancelledBg = Color(0xFFFCECEA);
 
-  /// Màu từng môn. TODO: lấy đúng mã màu từ prototype nếu khác.
+  static const disabledText = Color(0xFF8A958C); // ngày đã qua, khung giờ kín
+  static const slotDisabledBg = Color(0xFFF4F5F4);
+  static const switchOff = Color(0xFFCBD3C8);
+  static const grayBg = Color(0xFFEEF1ED); // nhãn trung tính
+  static const amberBorder = Color(0xFFF0D9B0);
+  static const redBorder = Color(0xFFF1C9C4);
+  static const blue = Color(0xFF2B6CB0);
+  static const pmBg = Color(0xFFE7EEF8); // nền khung giờ "Chiều"
+  static const pmText = Color(0xFF24507F);
+  static const map = Color(0xFFE6EFE1); // nền bản đồ
+
+  // Tên gọi ngắn dùng trong UI mẫu (trỏ về màu ở trên)
+  static const muted = textMuted;
+  static const amber = pending;
+  static const amberBg = pendingBg;
+  static const red = cancelled;
+  static const redBg = cancelledBg;
+  static const okBg = approvedBg;
+
+  // Màu từng môn (đúng mã trong prototype)
+  static const badminton = darkGreen;
+  static const pickleball = Color(0xFF2B6CB0);
+  static const football = Color(0xFFB83227);
+  static const tennis = Color(0xFF9A5B00);
+
   static const sport = <String, Color>{
-    'cl': darkGreen, // Cầu lông
-    'pb': Color(0xFF2B6CB0), // Pickleball
-    'bd': Color(0xFFC0392B), // Bóng đá
-    'tn': Color(0xFFB7791F), // Tennis
+    'cl': badminton, // Cầu lông
+    'pb': pickleball, // Pickleball
+    'bd': football, // Bóng đá
+    'tn': tennis, // Tennis
   };
 }
 
@@ -84,6 +108,16 @@ class AppText {
     fontWeight: FontWeight.w700,
     color: AppColors.text,
   );
+}
+
+/// Kiểu chữ cố định (const) dùng trong UI mẫu. Font Montserrat lấy từ theme.
+class AppStyles {
+  AppStyles._();
+  static const title = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text);
+  static const section = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text);
+  static const body = TextStyle(fontSize: 13, color: AppColors.text);
+  static const muted = TextStyle(fontSize: 12, color: AppColors.muted);
+  static const price = TextStyle(fontWeight: FontWeight.w700, color: AppColors.darkGreen);
 }
 
 /// Bo góc dùng chung.
@@ -149,9 +183,10 @@ class AppTheme {
           side: const BorderSide(color: AppColors.border),
         ),
       ),
+      // Nút chính dùng xanh đậm như prototype (chữ trắng đọc rõ hơn).
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.darkGreen,
           foregroundColor: AppColors.white,
           minimumSize: const Size.fromHeight(48),
           textStyle: AppText.button(),
@@ -162,8 +197,10 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.darkGreen,
           foregroundColor: AppColors.white,
+          disabledBackgroundColor: AppColors.darkGreen.withAlpha(115),
+          disabledForegroundColor: AppColors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(48),
           textStyle: AppText.button(),
@@ -181,6 +218,12 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button),
           ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.darkGreen,
+          textStyle: AppText.button(size: 13, color: AppColors.darkGreen),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

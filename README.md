@@ -54,18 +54,13 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
 - [x] Server chạy trên Vercel — Trang
 - [x] Service Flutter gọi API, khóa Firestore — Trang
-- [x] Theme màu + font Montserrat — Trang (theme + font), Trinh (màu bổ sung)
+- [x] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
 - [x] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
-- [x] API import sao kê + `PaymentService` — Trang
-- [x] Địa chỉ thật + tọa độ + ảnh cho 12 sân — Trang
+- [ ] API import sao kê + `PaymentService` — Trang
+- [ ] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
 
-### Thứ Ba 27/10 – Họp, gộp nền & chia việc
-- [ ] Họp chốt thanh toán và cách chia việc — _Cả nhóm_
-- [ ] UI mẫu push lên `main`, tách màn admin vào đúng thư mục từng người — Trinh
-- [ ] Khai báo tên route cho mọi màn (cả khách và admin) trong `app_routes.dart` — Trinh
-- [ ] Cấu hình tài khoản nhận tiền (số tài khoản demo) trong `lib/core/api_config.dart` — Trang
-- [ ] **Backend: đơn khớp đúng tiền khi import thì tự duyệt (`routes/payments.js`) — Trang**
-- [ ] **Widget nhãn tiền dùng chung `lib/widgets/payment_badge.dart` — Trang**
+### Thứ Ba 27/10 – Gộp nền & chia việc
+- [ ] UI mẫu push lên `main` — Trinh
 - [ ] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
 
 ### Thứ Tư 28/10 – Code ngày 1
