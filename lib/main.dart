@@ -1,10 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'core/app_routes.dart';
 import 'core/theme.dart';
 import 'firebase_options.dart';
-import 'screens/user/venue_list_page.dart';
-import 'services/auth_service.dart';
+import 'screens/admin/admin_shell.dart';
+import 'screens/user/user_shell.dart';
 import 'widgets/auth_gate.dart';
 
 void main() async {
@@ -22,19 +23,15 @@ class MyApp extends StatelessWidget {
       title: 'Sân Nhà',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      // TODO: thay 3 màn tạm bằng màn thật khi ráp giao diện
+      // AuthGate (của Trang) chọn màn theo tài khoản Firebase.
+      // UI mẫu: khách -> UserShell (4 tab), admin -> AdminShell (5 tab).
       home: AuthGate(
-        guest: const VenueListPage(), // chưa đăng nhập: Trang chủ khách
-        customer: const VenueListPage(), // khách đã đăng nhập: Trang chủ khách
-        admin: Scaffold(
-          body: Center(
-            child: FilledButton(
-              onPressed: () => AuthService().signOut(),
-              child: const Text('Đây là màn admin – Đăng xuất'),
-            ),
-          ),
-        ),
+        guest: const UserShell(), // chưa đăng nhập: app khách
+        customer: const UserShell(), // khách đã đăng nhập: app khách
+        admin: const AdminShell(), // tài khoản admin: app quản trị
       ),
+      // Các màn gốc khác (đăng nhập, đăng ký, admin...) – xem core/app_routes.dart
+      routes: AppRoutes.routes,
     );
   }
 }
