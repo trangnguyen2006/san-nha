@@ -27,8 +27,6 @@ Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp 
 
 > Tên thư mục chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
 > File dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart, pubspec.yaml): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh. Riêng `payment_badge.dart` cần đổi thì nhắn Xuân Trang.
-> `admin/widgets/` của Xuân Trang: A và B được dùng, không tự sửa. Mở màn của người khác thì gọi tên route, không import file của người kia.
-> Mỗi màn có ghi TODO(tên): mở tab Problems trong VS Code để thấy chỗ cần nối service.
 
 ## 2. Nội dung từng module
 | Module | Màn hình | Gọi service |
