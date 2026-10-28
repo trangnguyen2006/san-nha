@@ -5,6 +5,14 @@ import 'api_client.dart';
 class UserService {
   final _api = ApiClient.instance;
 
+  /// POST /users/lookup: tra số điện thoại ra email (không cần đăng nhập).
+  Future<String> emailByPhone(String phone) async {
+    final res = asMap(
+      await _api.post('/users/lookup', body: {'phone': phone}, auth: false),
+    );
+    return res['email'] as String;
+  }
+
   /// GET /users/me. Trả về null nếu tài khoản chưa có hồ sơ.
   Future<AppUser?> getMe() async {
     try {

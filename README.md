@@ -27,8 +27,6 @@ Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp 
 
 > Tên thư mục chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
 > File dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart, pubspec.yaml): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh. Riêng `payment_badge.dart` cần đổi thì nhắn Xuân Trang.
-> `admin/widgets/` của Xuân Trang: A và B được dùng, không tự sửa. Mở màn của người khác thì gọi tên route, không import file của người kia.
-> Mỗi màn có ghi TODO(tên): mở tab Problems trong VS Code để thấy chỗ cần nối service.
 
 ## 2. Nội dung từng module
 | Module | Màn hình | Gọi service |
@@ -45,10 +43,8 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 
 ## 3. Tiến độ (tick khi xong)
 > Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
-> Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.
 > Thanh toán: admin import sao kê .xlsx; đơn chuyển khoản khớp đúng tiền tự chuyển sang Đã duyệt; lệch tiền và thanh toán trực tiếp vẫn duyệt tay.
-> Admin chia theo thư mục: Trinh `admin/account/`, `admin/venues/` · Công `admin/tournaments/` · Trang `admin/home/`, `admin/orders/`, `admin/reconcile/`, `admin/widgets/`. Mở màn của người khác thì gọi tên route, không import file của người kia.
-> Hạn: 22:00 Thứ Bảy 31/10 chốt code · Thứ Hai 2/11 demo.
+> Hạn: 3:00 chủ nhật chốt code · Thứ Hai 2/11 demo.
 
 ### Thứ Hai 26/10 – Nền tảng
 - [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
@@ -56,12 +52,12 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [x] Service Flutter gọi API, khóa Firestore — Trang
 - [x] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
 - [x] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
-- [ ] API import sao kê + `PaymentService` — Trang
-- [ ] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
+- [X] API import sao kê + `PaymentService` — Trang
+- [X] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
 
 ### Thứ Ba 27/10 – Gộp nền & chia việc
-- [ ] UI mẫu push lên `main` — Trinh
-- [ ] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
+- [X] UI mẫu push lên `main` — Trinh
+- [X] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
 
 ### Thứ Tư 28/10 – Code ngày 1
 - [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
@@ -78,19 +74,19 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 ### Thứ Sáu 30/10 – Code ngày 3
 - [ ] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
-- [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Công
+- [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Trang
 - [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
 - [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
 
-### Thứ Bảy 31/10 – Hoàn thiện (22:00 chốt code)
+### Thứ Bảy 31/10 – Hoàn thiện 
 - [ ] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
 - [ ] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
 - [ ] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
 - [ ] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
-- [ ] Mở PR phần cuối của module trước 22:00 — _Cả nhóm_
 
-### Chủ Nhật 1/11 – Gộp & kiểm thử
-- [ ] Merge PR cuối của Thứ Bảy (buổi sáng) — Trang + Trinh
+### Chủ Nhật 1/11 – Gộp & kiểm thử (3:00 chốt code)
+- [ ] Mở PR phần cuối của module trước 3:00 — _Cả nhóm_
+- [ ] Merge PR cuối của Chủ nhật (buổi sáng) — Trang + Trinh
 - [ ] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
 - [ ] **Chạy thử luồng đối soát: sửa sao kê theo mã đơn thật → import → đơn tự duyệt → khách thấy Đã duyệt và Đã nhận tiền — _Cả nhóm_**
 - [ ] Chạy thử admin: duyệt tay đơn lệch tiền / thanh toán trực tiếp, từ chối / hủy, quản lý sân, tạo giải — _Cả nhóm_
@@ -115,7 +111,7 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 - PR (báo cho nhóm là mình đã đẩy code lên GitHub) lúc 3:00 để sang tối hôm sau (trừ sửa lỗi gấp).
 - Người duyệt và merge: **Xuân Trang**. PR của Trang do ....... duyệt. **Không tự merge PR của mình.**
-- Thứ tự merge: phần dùng chung trước (`theme.dart`, `widgets`, `services`, `models`), rồi module ít phụ thuộc (Trinh, Công), sau đó Bảo, Trang.
+- Thứ tự merge: phần dùng chung trước (`theme.dart`, `widgets`, `services`, `models`), rồi module ít phụ thuộc (Trinh, Trang), sau đó Bảo, Công.
 - Merge **nhỏ và thường xuyên**, đừng dồn một PR khổng lồ vào ngày cuối.
 
 ### Biết khi nào có code mới
@@ -128,9 +124,9 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 | Thời điểm | Mốc |
 | --- | --- |
-| **Thứ Sáu 30/10, 3:00** | Hạn chót mở PR cho mọi chức năng chính |
-| **Thứ Bảy 31/10, 3:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
-| **Chủ nhật 1/11, 7:00** | Không merge nữa, chỉ tập demo trên bản đã chốt |
+| **Thứ bảy 31/10, 3:00** | Hạn chót mở PR cho mọi chức năng chính |
+| **Chủ nhật 1/11, 3:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
+| **Chủ nhật 1/11, 9:00** | Không merge nữa, chỉ tập demo trên bản đã chốt |
 
 ## 4. Hướng dẫn GitHub cho từng người 
 ### Lần đầu

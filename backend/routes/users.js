@@ -6,9 +6,39 @@ const router = express.Router();
 const users = db.collection("users");
 
 const clean = (s) => (typeof s === "string" ? s.trim() : "");
-const phoneOk = (p) => /^0\d{9}$/.test(p.replace(/\s/g, ""));
 
-// Mọi API trong file này đều cần đăng nhập
+// Đưa mọi kiểu gõ về dạng 0901234567
+function normalizePhone(raw) {
+  let p = clean(raw).replace(/[\s.\-()]/g, "");
+  if (p.startsWith("+84")) p = "0" + p.slice(3);
+  else if (p.startsWith("84") && p.length === 11) p = "0" + p.slice(2);
+  else if (/^[1-9]\d{8}$/.test(p)) p = "0" + p;
+  return p;
+}
+const phoneOk = (p) => /^0\d{9}$/.test(p);
+
+// Số này đã có người khác dùng chưa (bỏ qua chính mình)
+async function phoneTaken(phone, exceptUid) {
+  const snap = await users.where("phone", "==", phone).limit(2).get();
+  return snap.docs.some((d) => d.id !== exceptUid);
+}
+
+// POST /users/lookup: tra số điện thoại ra email (chưa đăng nhập nên đặt TRƯỚC requireUser)
+router.post("/lookup", async (req, res, next) => {
+  try {
+    const phone = normalizePhone(req.body.phone);
+    const notFound = { error: "Tài khoản hoặc mật khẩu không đúng." };
+    if (!phoneOk(phone)) return res.status(404).json(notFound);
+    const snap = await users.where("phone", "==", phone).limit(1).get();
+    const email = snap.empty ? null : snap.docs[0].data().email;
+    if (!email) return res.status(404).json(notFound);
+    res.json({ email });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Từ đây trở xuống đều cần đăng nhập
 router.use(requireUser);
 
 // GET /users/me: xem hồ sơ của mình
@@ -29,12 +59,17 @@ router.post("/me", async (req, res, next) => {
       return res.status(409).json({ error: "Tài khoản này đã có hồ sơ." });
     }
     const name = clean(req.body.name);
-    const phone = clean(req.body.phone);
+    const phone = normalizePhone(req.body.phone);
     if (!name) return res.status(400).json({ error: "Vui lòng nhập họ tên." });
     if (!phoneOk(phone)) {
       return res
         .status(400)
         .json({ error: "Số điện thoại gồm 10 số, bắt đầu bằng 0." });
+    }
+    if (await phoneTaken(phone, req.user.uid)) {
+      return res
+        .status(409)
+        .json({ error: "Số điện thoại này đã có người sử dụng." });
     }
     const profile = {
       name,
@@ -44,15 +79,13 @@ router.post("/me", async (req, res, next) => {
       createdAt: new Date(),
     };
     await users.doc(req.user.uid).set(profile);
-    res
-      .status(201)
-      .json({
-        uid: req.user.uid,
-        name,
-        phone,
-        email: profile.email,
-        role: "customer",
-      });
+    res.status(201).json({
+      uid: req.user.uid,
+      name,
+      phone,
+      email: profile.email,
+      role: "customer",
+    });
   } catch (e) {
     next(e);
   }
@@ -72,11 +105,16 @@ router.patch("/me", async (req, res, next) => {
       update.name = name;
     }
     if (req.body.phone !== undefined) {
-      const phone = clean(req.body.phone);
+      const phone = normalizePhone(req.body.phone);
       if (!phoneOk(phone)) {
         return res
           .status(400)
           .json({ error: "Số điện thoại gồm 10 số, bắt đầu bằng 0." });
+      }
+      if (await phoneTaken(phone, req.user.uid)) {
+        return res
+          .status(409)
+          .json({ error: "Số điện thoại này đã có người sử dụng." });
       }
       update.phone = phone;
     }
