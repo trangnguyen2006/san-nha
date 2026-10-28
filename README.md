@@ -82,13 +82,13 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 - [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
 - [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
 
-### Thứ Bảy 31/10 – Hoàn thiện (22:00 chốt code)
+### Thứ Bảy 31/10 – Hoàn thiện 
 - [ ] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
 - [ ] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
 - [ ] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
 - [ ] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
 
-### Chủ Nhật 1/11 – Gộp & kiểm thử
+### Chủ Nhật 1/11 – Gộp & kiểm thử (3:00 chốt code)
 - [ ] Mở PR phần cuối của module trước 3:00 — _Cả nhóm_
 - [ ] Merge PR cuối của Chủ nhật (buổi sáng) — Trang + Trinh
 - [ ] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
