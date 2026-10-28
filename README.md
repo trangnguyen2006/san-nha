@@ -61,10 +61,10 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 
 ### Thứ Tư 28/10 – Code ngày 1
 - [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
-- [ ] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Trang
+- [X] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Trang
 - [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
 Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.code, booking.total → Tôi đã thanh toán” — Bảo
-- [ ] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Công
+- [X] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Công => CHỈNH THÊM LỌC CỦA ĐƠN TỪ CHỐI
 
 ### Thứ Năm 29/10 – Code ngày 2
 - [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
