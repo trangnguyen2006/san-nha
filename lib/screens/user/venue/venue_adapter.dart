@@ -6,8 +6,10 @@ import '../../../models/venue.dart';
 /// Bỏ file này khi các widget chung chuyển sang dùng Venue.
 
 /// Ảnh của từng sân (MockVenue không có chỗ chứa ảnh nên để riêng ở đây).
-/// Key là id sân, value là đường dẫn ảnh từ API.
 final Map<String, List<String>> venueImagesById = {};
+
+/// Tọa độ của từng sân (dùng để chỉ đường).
+final Map<String, ({double lat, double lng})> venueLocationById = {};
 
 /// Mã môn của API -> enum Sport của UI.
 Sport sportFromCode(String code) {
@@ -26,6 +28,9 @@ Sport sportFromCode(String code) {
 
 MockVenue toMockVenue(Venue v) {
   venueImagesById[v.id] = v.images;
+  if (v.lat != null && v.lng != null) {
+    venueLocationById[v.id] = (lat: v.lat!, lng: v.lng!);
+  }
   return MockVenue(
     id: v.id,
     name: v.name,
