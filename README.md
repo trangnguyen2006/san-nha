@@ -56,8 +56,8 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [X] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
 
 ### Thứ Ba 27/10 – Gộp nền & chia việc
-- [ ] UI mẫu push lên `main` — Trinh
-- [ ] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
+- [X] UI mẫu push lên `main` — Trinh
+- [X] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
 
 ### Thứ Tư 28/10 – Code ngày 1
 - [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
