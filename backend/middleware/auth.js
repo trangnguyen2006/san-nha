@@ -7,8 +7,19 @@ async function requireUser(req, res, next) {
   if (!token) {
     return res.status(401).json({ error: "Chưa đăng nhập." });
   }
+
+  // 1) Token sai / hết hạn -> 401
+  let decoded;
   try {
-    const decoded = await auth.verifyIdToken(token);
+    decoded = await auth.verifyIdToken(token);
+  } catch (e) {
+    return res
+      .status(401)
+      .json({ error: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn." });
+  }
+
+  // 2) Lỗi đọc Firestore -> chuyển cho bộ xử lý lỗi chung (500)
+  try {
     const snap = await db.collection("users").doc(decoded.uid).get();
     const profile = snap.exists ? snap.data() : {};
     req.user = {
@@ -19,12 +30,10 @@ async function requireUser(req, res, next) {
       role: profile.role || "customer",
       hasProfile: snap.exists,
     };
-    return next();
   } catch (e) {
-    return res
-      .status(401)
-      .json({ error: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn." });
+    return next(e);
   }
+  return next();
 }
 
 /** Chỉ admin. Dùng sau requireUser. */
