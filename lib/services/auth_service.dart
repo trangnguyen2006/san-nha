@@ -13,27 +13,55 @@ class AuthService {
 
   User? get currentUser => _auth.currentUser;
 
+  /// Gõ email thì dùng luôn, gõ số điện thoại thì tra ra email.
+  Future<String> _emailFrom(String input) async {
+    final s = input.trim();
+    if (s.contains('@')) return s;
+    return UserService().emailByPhone(s);
+  }
+
   /// Khách tự đăng ký: tạo tài khoản rồi tạo hồ sơ qua API.
+  /// Nếu tạo hồ sơ lỗi (vd. trùng số) thì xóa tài khoản vừa tạo để khách đăng ký lại được.
   Future<void> register({
     required String name,
     required String phone,
     required String email,
     required String password,
   }) async {
-    await _auth.createUserWithEmailAndPassword(
+    final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
-    await UserService().createMe(name: name.trim(), phone: phone.trim());
+    try {
+      await UserService().createMe(name: name.trim(), phone: phone.trim());
+    } catch (e) {
+      await cred.user?.delete();
+      rethrow;
+    }
   }
 
-  Future<void> signIn(String email, String password) =>
-      _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+  /// [emailOrPhone] là email hoặc số điện thoại.
+  Future<void> signIn(String emailOrPhone, String password) async {
+    final email = await _emailFrom(emailOrPhone);
+    await _auth.signInWithEmailAndPassword(email: email, password: password);
+  }
+
+  /// Đăng nhập màn admin: không phải admin thì đăng xuất và báo lỗi.
+  Future<void> signInAdmin(String emailOrPhone, String password) async {
+    await signIn(emailOrPhone, password);
+    final me = await UserService().getMe();
+    if (me == null || !me.isAdmin) {
+      await _auth.signOut();
+      throw FirebaseAuthException(code: 'not-admin');
+    }
+  }
 
   Future<void> signOut() => _auth.signOut();
 
-  Future<void> sendPasswordReset(String email) =>
-      _auth.sendPasswordResetEmail(email: email.trim());
+  Future<void> sendPasswordReset(String emailOrPhone) async {
+    final email = await _emailFrom(emailOrPhone);
+    await _auth.sendPasswordResetEmail(email: email);
+  }
 
   /// Đổi mật khẩu: phải nhập đúng mật khẩu hiện tại.
   Future<void> changePassword(String current, String newPassword) async {
@@ -41,8 +69,10 @@ class AuthService {
     if (user == null || user.email == null) {
       throw FirebaseAuthException(code: 'no-current-user');
     }
-    final cred =
-        EmailAuthProvider.credential(email: user.email!, password: current);
+    final cred = EmailAuthProvider.credential(
+      email: user.email!,
+      password: current,
+    );
     await user.reauthenticateWithCredential(cred);
     await user.updatePassword(newPassword);
   }
@@ -54,6 +84,8 @@ class AuthService {
       switch (e.code) {
         case 'invalid-email':
           return 'Email chưa đúng định dạng.';
+        case 'not-admin':
+          return 'Tài khoản này không có quyền quản trị.';
         case 'email-already-in-use':
           return 'Email này đã có tài khoản.';
         case 'weak-password':
@@ -61,7 +93,7 @@ class AuthService {
         case 'invalid-credential':
         case 'wrong-password':
         case 'user-not-found':
-          return 'Email hoặc mật khẩu không đúng.';
+          return 'Tài khoản hoặc mật khẩu không đúng.';
         case 'too-many-requests':
           return 'Thử sai quá nhiều lần, vui lòng đợi một lúc.';
         case 'network-request-failed':
