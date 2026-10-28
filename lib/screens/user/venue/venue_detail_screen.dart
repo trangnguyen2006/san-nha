@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/badges.dart';
 import '../../../widgets/cards.dart';
-import '../../../widgets/court_image.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 import '../../auth/auth_guard.dart';
 import '../booking/booking_screen.dart';
+import 'venue_adapter.dart';
+import 'venue_photo_card.dart';
 
-/// Module B (Công) – Chi tiết sân: ảnh, Thông tin / Bảng giá, nút Đặt lịch.
+/// Module B (Trang) – Chi tiết sân: ảnh, Thông tin / Bảng giá, sân con, nút Đặt lịch.
 class VenueDetailScreen extends StatefulWidget {
   const VenueDetailScreen({super.key, required this.venue});
   final MockVenue venue;
@@ -22,8 +25,18 @@ class VenueDetailScreen extends StatefulWidget {
 
 class _VenueDetailScreenState extends State<VenueDetailScreen> {
   final _page = PageController();
+  final _service = VenueService();
+
+  /// Dữ liệu sân đang hiện. Lúc đầu lấy từ màn trước, sau đó cập nhật từ API.
+  late MockVenue _v = widget.venue;
   int _slide = 0;
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
 
   @override
   void dispose() {
@@ -31,14 +44,55 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     super.dispose();
   }
 
+  /// Số ảnh để trượt: có ảnh thật thì đúng số ảnh, chưa có thì 4 hình vẽ.
+  int get _photoCount {
+    final n = (venueImagesById[_v.id] ?? const <String>[]).length;
+    return n == 0 ? 4 : n;
+  }
+
+  /// Lấy thông tin mới nhất của sân (vd. admin vừa tạm ngưng). Lỗi thì giữ dữ liệu cũ.
+  Future<void> _refresh() async {
+    try {
+      final fresh = await _service.getOne(widget.venue.id);
+      if (!mounted) return;
+      setState(() => _v = toMockVenue(fresh));
+      if (_slide >= _photoCount) {
+        setState(() => _slide = 0);
+        if (_page.hasClients) _page.jumpToPage(0);
+      }
+    } catch (_) {
+      // Không có mạng: vẫn hiện dữ liệu từ Trang chủ truyền sang.
+    }
+  }
+
   Future<void> _book() async {
     if (!await requireLogin(context)) return;
     if (!mounted) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => BookingScreen(venue: widget.venue)));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => BookingScreen(venue: _v)),
+    );
+  }
+
+  /// Mở Google Maps chỉ đường tới sân (ưu tiên tọa độ, không có thì dùng địa chỉ).
+  Future<void> _openMaps() async {
+    final loc = venueLocationById[_v.id];
+    final dest = loc != null
+        ? '${loc.lat},${loc.lng}'
+        : '${_v.address}, TP. Hồ Chí Minh';
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': dest,
+    });
+    var ok = false;
+    try {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok && mounted) showAppToast(context, 'Không mở được Google Maps.');
   }
 
   void _showDirections() {
-    final v = widget.venue;
+    final v = _v;
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -52,14 +106,28 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(child: Text('Chỉ đường đến sân', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                  const Expanded(
+                    child: Text(
+                      'Chỉ đường đến sân',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close),
+                  ),
                 ],
               ),
               Container(
                 height: 120,
                 width: double.infinity,
-                decoration: BoxDecoration(color: AppColors.map, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: AppColors.map,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(Icons.location_on, size: 44, color: v.sport.color),
               ),
               const SizedBox(height: 12),
@@ -71,8 +139,7 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
                 child: ElevatedButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    // TODO(Công): dùng url_launcher mở Google Maps
-                    showAppToast(context, 'Sẽ mở Google Maps khi thêm url_launcher');
+                    _openMaps();
                   },
                   icon: const Icon(Icons.near_me_outlined, size: 18),
                   label: const Text('Mở Google Maps chỉ đường'),
@@ -87,58 +154,98 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final v = widget.venue;
+    final v = _v;
+    final count = _photoCount;
     return Scaffold(
       appBar: SubPageAppBar(title: v.name),
-      body: ListView(
-        children: [
-          SizedBox(
-            height: 220,
-            child: Stack(
-              children: [
-                PageView.builder(
-                  controller: _page,
-                  itemCount: 4,
-                  onPageChanged: (i) => setState(() => _slide = i),
-                  itemBuilder: (_, i) => CourtImage(sport: v.sport, variant: i, height: 220),
-                ),
-                Positioned(left: 8, top: 88, child: _navBtn(Icons.chevron_left, -1)),
-                Positioned(right: 8, top: 88, child: _navBtn(Icons.chevron_right, 1)),
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.black.withAlpha(115), borderRadius: BorderRadius.circular(10)),
-                    child: Text('${_slide + 1}/4', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+      body: RefreshIndicator(
+        color: AppColors.darkGreen,
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(
+              height: 220,
+              child: Stack(
+                children: [
+                  PageView.builder(
+                    controller: _page,
+                    itemCount: count,
+                    onPageChanged: (i) => setState(() => _slide = i),
+                    itemBuilder: (_, i) =>
+                        VenuePhoto(venue: v, height: 220, index: i),
                   ),
-                ),
-                Positioned(
-                  bottom: 10,
-                  left: 0,
-                  right: 0,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (int i = 0; i < 4; i++)
-                        Container(
-                          width: i == _slide ? 18 : 7,
-                          height: 7,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(color: i == _slide ? Colors.white : Colors.white.withAlpha(140), borderRadius: BorderRadius.circular(4)),
+                  if (count > 1) ...[
+                    Positioned(
+                      left: 8,
+                      top: 88,
+                      child: _navBtn(Icons.chevron_left, -1, count),
+                    ),
+                    Positioned(
+                      right: 8,
+                      top: 88,
+                      child: _navBtn(Icons.chevron_right, 1, count),
+                    ),
+                  ],
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withAlpha(115),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${_slide + 1}/$count',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  if (count > 1)
+                    Positioned(
+                      bottom: 10,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (int i = 0; i < count; i++)
+                            Container(
+                              width: i == _slide ? 18 : 7,
+                              height: 7,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: i == _slide
+                                    ? Colors.white
+                                    : Colors.white.withAlpha(140),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-          TwoTabs(labels: const ['Thông tin', 'Bảng giá'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: _tab == 0 ? _info(v) : Column(children: priceRowsOf(v)),
-          ),
-        ],
+            TwoTabs(
+              labels: const ['Thông tin', 'Bảng giá'],
+              index: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: _tab == 0 ? _info(v) : Column(children: priceRowsOf(v)),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: PriceFooter(
         label: 'Giá từ',
@@ -150,17 +257,25 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
     );
   }
 
-  Widget _navBtn(IconData icon, int dir) {
+  Widget _navBtn(IconData icon, int dir, int count) {
     return Material(
       color: Colors.white.withAlpha(220),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () {
-          final next = (_slide + dir) % 4;
-          _page.animateToPage(next < 0 ? 3 : next, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+          final next = (_slide + dir + count) % count;
+          _page.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
         },
-        child: SizedBox(width: 36, height: 36, child: Icon(icon, color: AppColors.text)),
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(icon, color: AppColors.text),
+        ),
       ),
     );
   }
@@ -174,12 +289,26 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         SportTag(sport: v.sport, large: true),
         if (!v.accepting) ...[
           const SizedBox(height: 10),
-          NoteBox(kind: NoteKind.warn, text: 'Sân đang tạm ngưng nhận khách nên chưa đặt lịch được. Gọi ${v.phone} để hỏi ngày mở lại.'),
+          NoteBox(
+            kind: NoteKind.warn,
+            text:
+                'Sân đang tạm ngưng nhận khách nên chưa đặt lịch được. Gọi ${v.phone} để hỏi ngày mở lại.',
+          ),
         ],
-        IconInfoRow(icon: Icons.location_on_outlined, text: v.address, subtitle: 'Bấm để xem chỉ đường', onTap: _showDirections),
-        IconInfoRow(icon: Icons.phone_outlined, text: v.phone, onTap: () => showAppToast(context, 'Gọi ${v.phone}')),
-        IconInfoRow(icon: Icons.schedule, text: 'Mở cửa ${v.openTime} – ${v.closeTime}, hằng ngày'),
-        IconInfoRow(icon: Icons.grid_view, text: '${v.courts} sân'),
+        InkWell(
+          onTap: _showDirections,
+          child: IconInfoRow(
+            icon: Icons.location_on_outlined,
+            text: v.address,
+            subtitle: 'Bấm để xem chỉ đường',
+          ),
+        ),
+        IconInfoRow(icon: Icons.phone_outlined, text: v.phone),
+        IconInfoRow(
+          icon: Icons.schedule,
+          text: 'Mở cửa ${v.openTime} – ${v.closeTime}, hằng ngày',
+        ),
+        IconInfoRow(icon: Icons.grid_view, text: '${v.courts} sân con'),
       ],
     );
   }
