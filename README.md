@@ -45,9 +45,7 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 
 ## 3. Tiến độ (tick khi xong)
 > Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
-> Mỗi ngày: mở PR trước 22:00, merge 22:00–24:00, sáng hôm sau pull main trước khi làm.
 > Thanh toán: admin import sao kê .xlsx; đơn chuyển khoản khớp đúng tiền tự chuyển sang Đã duyệt; lệch tiền và thanh toán trực tiếp vẫn duyệt tay.
-> Admin chia theo thư mục: Trinh `admin/account/`, `admin/venues/` · Công `admin/tournaments/` · Trang `admin/home/`, `admin/orders/`, `admin/reconcile/`, `admin/widgets/`. Mở màn của người khác thì gọi tên route, không import file của người kia.
 > Hạn: 3:00 chủ nhật chốt code · Thứ Hai 2/11 demo.
 
 ### Thứ Hai 26/10 – Nền tảng
