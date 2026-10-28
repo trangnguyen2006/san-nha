@@ -78,7 +78,7 @@ Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.cod
 
 ### Thứ Sáu 30/10 – Code ngày 3
 - [ ] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
-- [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Công
+- [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Trang
 - [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
 - [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
 
