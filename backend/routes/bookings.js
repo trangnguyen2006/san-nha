@@ -24,6 +24,9 @@ const lockId = (venueId, court, key, hour) =>
 const showDay = (key) => key.split("-").reverse().join("/");
 const pad = (n) => String(n).padStart(2, "0");
 
+/** Timestamp Firestore -> chuỗi ISO (không có thì null). */
+const iso = (t) => (t && t.toDate ? t.toDate().toISOString() : null);
+
 /** Đổi document thành JSON gọn để trả cho app. */
 function toJson(doc) {
   const d = doc.data();
@@ -31,13 +34,10 @@ function toJson(doc) {
     id: doc.id,
     ...d,
     statusLabel: STATUS_LABEL[d.status],
-    createdAt:
-      d.createdAt && d.createdAt.toDate
-        ? d.createdAt.toDate().toISOString()
-        : null,
+    createdAt: iso(d.createdAt),
+    paidAt: iso(d.paidAt),
   };
 }
-
 const newestFirst = (a, b) =>
   (b.createdAt || "").localeCompare(a.createdAt || "");
 

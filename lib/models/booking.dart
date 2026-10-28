@@ -10,9 +10,14 @@ class Booking {
   final String statusLabel; // Chờ duyệt | Đã duyệt | Đã hủy
   final String? cancelType; // rejected | cancelled
   final String pay; // ck | tt
-  final String paymentStatus; // unpaid | received | mismatch
+  final String paymentStatus; // unpaid | received (chỉ đơn chuyển khoản)
   final int total;
   final DateTime? createdAt;
+
+  // Có khi đối soát sao kê khớp tiền
+  final int? paidAmount; // số tiền đã nhận
+  final String? paymentRef; // mã giao dịch trên sao kê
+  final DateTime? paidAt; // lúc ghi nhận đã nhận tiền
 
   // Chỉ có ở đơn đặt sân
   final String? venueId;
@@ -43,6 +48,9 @@ class Booking {
     required this.paymentStatus,
     required this.total,
     required this.createdAt,
+    this.paidAmount,
+    this.paymentRef,
+    this.paidAt,
     this.venueId,
     this.venueName,
     this.court,
@@ -61,7 +69,17 @@ class Booking {
   bool get isApproved => status == 'approved';
   bool get isCancelled => status == 'cancelled';
 
-  String get payLabel => pay == 'ck' ? 'Chuyển khoản' : 'Thanh toán trực tiếp';
+  /// Đơn chuyển khoản (mới có trạng thái tiền).
+  bool get isTransfer => pay == 'ck';
+
+  /// Đơn chuyển khoản đã được đối soát là nhận đủ tiền.
+  bool get isPaid => isTransfer && paymentStatus == 'received';
+
+  String get payLabel => isTransfer ? 'Chuyển khoản' : 'Thanh toán trực tiếp';
+
+  /// Nhãn trạng thái tiền; đơn trực tiếp trả về null.
+  String? get paymentLabel =>
+      !isTransfer ? null : (isPaid ? 'Đã nhận tiền' : 'Chưa nhận tiền');
 
   String get cancelReason =>
       cancelType == 'rejected' ? 'Bị từ chối' : 'Bị hủy sau khi đã duyệt';
@@ -69,32 +87,44 @@ class Booking {
   static List<int> _ints(dynamic v) =>
       List<int>.from((v ?? const []).map((e) => (e as num).toInt()));
 
+  /// Nhận cả chuỗi ISO lẫn Timestamp Firestore dạng {_seconds, _nanoseconds}.
+  static DateTime? _date(dynamic v) {
+    if (v is String) return DateTime.tryParse(v)?.toLocal();
+    if (v is Map && v['_seconds'] is num) {
+      return DateTime.fromMillisecondsSinceEpoch(
+        (v['_seconds'] as num).toInt() * 1000,
+      ).toLocal();
+    }
+    return null;
+  }
+
   factory Booking.fromJson(Map<String, dynamic> d) => Booking(
-        id: d['id'] ?? '',
-        code: d['code'] ?? '',
-        type: d['type'] ?? 'court',
-        userId: d['userId'] ?? '',
-        userName: d['userName'] ?? '',
-        userPhone: d['userPhone'] ?? '',
-        status: d['status'] ?? 'pending',
-        statusLabel: d['statusLabel'] ?? '',
-        cancelType: d['cancelType'],
-        pay: d['pay'] ?? 'tt',
-        paymentStatus: d['paymentStatus'] ?? 'unpaid',
-        total: (d['total'] as num?)?.toInt() ?? 0,
-        createdAt: d['createdAt'] is String
-            ? DateTime.tryParse(d['createdAt'])?.toLocal()
-            : null,
-        venueId: d['venueId'],
-        venueName: d['venueName'],
-        court: (d['court'] as num?)?.toInt(),
-        mode: d['mode'],
-        start: d['start'],
-        end: d['end'],
-        weekdays: _ints(d['wds']),
-        hours: _ints(d['slots']),
-        sessions: (d['sessions'] as num?)?.toInt() ?? 0,
-        tournamentId: d['tournamentId'],
-        tournamentName: d['tournamentName'],
-      );
+    id: d['id'] ?? '',
+    code: d['code'] ?? '',
+    type: d['type'] ?? 'court',
+    userId: d['userId'] ?? '',
+    userName: d['userName'] ?? '',
+    userPhone: d['userPhone'] ?? '',
+    status: d['status'] ?? 'pending',
+    statusLabel: d['statusLabel'] ?? '',
+    cancelType: d['cancelType'],
+    pay: d['pay'] ?? 'tt',
+    paymentStatus: d['paymentStatus'] ?? 'unpaid',
+    total: (d['total'] as num?)?.toInt() ?? 0,
+    createdAt: _date(d['createdAt']),
+    paidAmount: (d['paidAmount'] as num?)?.toInt(),
+    paymentRef: d['paymentRef'],
+    paidAt: _date(d['paidAt']),
+    venueId: d['venueId'],
+    venueName: d['venueName'],
+    court: (d['court'] as num?)?.toInt(),
+    mode: d['mode'],
+    start: d['start'],
+    end: d['end'],
+    weekdays: _ints(d['wds']),
+    hours: _ints(d['slots']),
+    sessions: (d['sessions'] as num?)?.toInt() ?? 0,
+    tournamentId: d['tournamentId'],
+    tournamentName: d['tournamentName'],
+  );
 }
