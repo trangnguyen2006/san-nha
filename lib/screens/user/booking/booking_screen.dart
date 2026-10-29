@@ -1,17 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../services/booking_service.dart';
 import '../../../widgets/cards.dart';
 import '../../../widgets/filter_chips.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
+import '../payment/order_draft.dart';
 import '../payment/payment_screen.dart';
 
 /// Module C (Bảo) – Chọn lịch: Vãng lai / Cố định, chọn ngày, sân, khung giờ.
-/// TODO(Bảo): thay MockData.isSlotBooked bằng BookingService.getTaken(),
-/// tổng tiền bằng BookingService.quote().
+/// Ô đã kín lấy từ BookingService.getTaken(), tổng tiền từ BookingService.quote().
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key, required this.venue});
   final MockVenue venue;
@@ -21,50 +25,156 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _BookingScreenState extends State<BookingScreen> {
+  final _service = BookingService();
+
   bool _fixed = false;
   late DateTime _month = DateTime(today().year, today().month);
   DateTime _date = today(); // vãng lai
   DateTime _start = today(); // cố định
-  final Set<int> _wds = {0, 2, 4}; // T2, T4, T6
+  final Set<int> _wds = {0, 2, 4}; // T2, T4, T6 (0 = T2 ... 6 = CN)
   int _court = 1;
-  final List<int> _slots = [];
+  final List<int> _slots = []; // phút bắt đầu, 780 = 13:00
+
+  /// Ô đã kín theo ngày: dayKey -> {takenKey(court, hour)}.
+  final Map<String, Set<String>> _taken = {};
+  bool _loadingTaken = false;
+  String? _takenError;
+
+  BookingQuote? _quote;
+  bool _quoting = false;
+  String? _quoteError;
+  int _quoteSeq = 0; // bỏ kết quả của lần tính cũ
+  Timer? _debounce;
 
   MockVenue get v => widget.venue;
   DateTime get _refDate => _fixed ? _start : _date;
   List<DateTime> get _sessions => sessionsOf(_start, _wds.toList()..sort());
+  List<DateTime> get _days => _fixed ? _sessions : [_date];
+  List<int> get _hours => [for (final m in _slots) m ~/ 60]..sort();
+  List<int> get _apiWeekdays => _fixed ? [for (final w in _wds.toList()..sort()) w + 1] : const [];
+  bool get _enoughSessions => !_fixed || _sessions.length >= 12;
 
-  void _pruneSlots() {
-    _slots.removeWhere((m) => MockData.isSlotBooked(v, _refDate, m ~/ 60, _court));
+  @override
+  void initState() {
+    super.initState();
+    _loadTaken();
   }
 
-  int get _total {
-    if (_fixed) return _sessions.length * _slots.length * v.priceFixed;
-    return _slots.length * MockData.slotPrice(v, _date);
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 
-  void _confirm() {
-    final order = MockOrder(
-      code: MockData.newCode(),
-      type: OrderType.court,
-      customerName: MockData.user.name,
-      phone: MockData.user.phone,
-      venueId: v.id,
-      court: _court,
-      isFixed: _fixed,
+  /// Khung đã kín (ở bất kỳ buổi nào) hoặc đã qua giờ của hôm nay.
+  bool _isBooked(int m) {
+    final h = m ~/ 60;
+    final key = BookingService.takenKey(_court, h);
+    if (_days.any((d) => _taken[dayKey(d)]?.contains(key) ?? false)) return true;
+    return !_fixed && sameDay(_date, today()) && h <= DateTime.now().hour;
+  }
+
+  Future<void> _loadTaken({bool force = false}) async {
+    final days = _days.where((d) => force || !_taken.containsKey(dayKey(d))).toList();
+    if (days.isEmpty) return;
+    setState(() {
+      _loadingTaken = true;
+      _takenError = null;
+    });
+    try {
+      final sets = await Future.wait(days.map((d) => _service.getTaken(v.id, d)));
+      if (!mounted) return;
+      setState(() {
+        for (int i = 0; i < days.length; i++) {
+          _taken[dayKey(days[i])] = sets[i];
+        }
+        _slots.removeWhere(_isBooked);
+      });
+      _requote();
+    } catch (e) {
+      if (mounted) setState(() => _takenError = '$e');
+    } finally {
+      if (mounted) setState(() => _loadingTaken = false);
+    }
+  }
+
+  /// Tính lại tiền trên server (chờ 350ms để không gọi liên tục khi bấm nhanh).
+  void _requote() {
+    _debounce?.cancel();
+    final seq = ++_quoteSeq;
+    if (_slots.isEmpty || !_enoughSessions) {
+      setState(() {
+        _quote = null;
+        _quoting = false;
+        _quoteError = null;
+      });
+      return;
+    }
+    setState(() {
+      _quoting = true;
+      _quoteError = null;
+    });
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final q = await _service.quote(
+          venueId: v.id,
+          mode: _fixed ? 'cd' : 'vl',
+          start: _refDate,
+          weekdays: _apiWeekdays,
+          court: _court,
+          hours: _hours,
+        );
+        if (!mounted || seq != _quoteSeq) return;
+        setState(() {
+          _quote = q;
+          _quoting = false;
+        });
+      } catch (e) {
+        if (!mounted || seq != _quoteSeq) return;
+        setState(() {
+          _quote = null;
+          _quoting = false;
+          _quoteError = '$e';
+        });
+      }
+    });
+  }
+
+  /// Đổi lựa chọn, bỏ các khung không còn chọn được, rồi tải lại lịch và tiền.
+  void _update(VoidCallback change) {
+    setState(() {
+      change();
+      _slots.removeWhere(_isBooked);
+    });
+    _loadTaken();
+    _requote();
+  }
+
+  Future<void> _confirm() async {
+    final q = _quote!;
+    final draft = OrderDraft.court(
+      venue: v,
+      fixed: _fixed,
       start: _refDate,
-      weekdays: _fixed ? (_wds.toList()..sort()) : const [],
-      slots: [..._slots]..sort(),
-      total: _total,
+      weekdays: _apiWeekdays,
+      court: _court,
+      hours: _hours,
+      total: q.total,
+      sessions: q.sessions,
+      end: DateTime.tryParse(q.end),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentScreen(order: order)));
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentScreen.draft(draft: draft)));
+    // Quay lại (vd. bị trùng lịch): tải lại các ô đã kín.
+    if (mounted) _loadTaken(force: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final n = _sessions.length;
     final hours = _slots.length;
-    final disabled = _slots.isEmpty || (_fixed && n < 12);
-    final label = _fixed ? '$n buổi × $hours giờ · tạm tính' : '$hours giờ · ngày ${formatDayMonth(_date)} · tạm tính';
+    final disabled = _slots.isEmpty || !_enoughSessions || _quoting || _quote == null;
+    final what = _fixed ? '$n buổi × $hours giờ' : '$hours giờ · ngày ${formatDayMonth(_date)}';
+    final label = _quoting ? '$what · đang tính...' : what;
 
     return Scaffold(
       appBar: SubPageAppBar(title: 'Chọn lịch · ${v.name}'),
@@ -73,15 +183,9 @@ class _BookingScreenState extends State<BookingScreen> {
         children: [
           Row(
             children: [
-              _radio('Vãng lai', !_fixed, () => setState(() {
-                    _fixed = false;
-                    _pruneSlots();
-                  })),
+              _radio('Vãng lai', !_fixed, () => _update(() => _fixed = false)),
               const SizedBox(width: 20),
-              _radio('Cố định', _fixed, () => setState(() {
-                    _fixed = true;
-                    _pruneSlots();
-                  })),
+              _radio('Cố định', _fixed, () => _update(() => _fixed = true)),
             ],
           ),
           const SizedBox(height: 10),
@@ -104,7 +208,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: _toggleBox(kWeekdayShort[i], _wds.contains(i), () => setState(() {
+                      child: _toggleBox(kWeekdayShort[i], _wds.contains(i), () => _update(() {
                             if (!_wds.remove(i)) _wds.add(i);
                           })),
                     ),
@@ -128,16 +232,25 @@ class _BookingScreenState extends State<BookingScreen> {
             runSpacing: 8,
             children: [
               for (int c = 1; c <= v.courts; c++)
-                AppChip(label: 'Sân $c', selected: _court == c, onTap: () => setState(() {
-                      _court = c;
-                      _pruneSlots();
-                    })),
+                AppChip(label: 'Sân $c', selected: _court == c, onTap: () => _update(() => _court = c)),
             ],
           ),
           const SizedBox(height: 16),
           const SectionLabel('Khung giờ'),
-          const Text('Khung gạch ngang là đã có người đặt hoặc đang chờ chủ sân duyệt.', style: AppStyles.muted),
+          const Text('Khung gạch ngang là đã qua, đã có người đặt hoặc đang chờ chủ sân duyệt.', style: AppStyles.muted),
           const SizedBox(height: 10),
+          if (_loadingTaken)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: LinearProgressIndicator(minHeight: 2, color: AppColors.darkGreen, backgroundColor: AppColors.lightGreen),
+            ),
+          if (_takenError != null) ...[
+            NoteBox(kind: NoteKind.bad, text: _takenError!),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: () => _loadTaken(force: true), child: const Text('Tải lại lịch')),
+            ),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -146,9 +259,13 @@ class _BookingScreenState extends State<BookingScreen> {
               Expanded(child: _half('Chiều', Icons.nightlight_outlined, AppColors.pmBg, AppColors.pmText, 720, 1320)),
             ],
           ),
+          if (_quoteError != null) ...[
+            const SizedBox(height: 12),
+            NoteBox(kind: NoteKind.bad, text: _quoteError!),
+          ],
         ],
       ),
-      bottomNavigationBar: PriceFooter(label: label, amount: _total, buttonText: 'Xác nhận', onPressed: disabled ? null : _confirm),
+      bottomNavigationBar: PriceFooter(label: label, amount: _quote?.total ?? 0, buttonText: 'Xác nhận', onPressed: disabled ? null : _confirm),
     );
   }
 
@@ -175,13 +292,12 @@ class _BookingScreenState extends State<BookingScreen> {
       cells.add(GestureDetector(
         onTap: past
             ? null
-            : () => setState(() {
+            : () => _update(() {
                   if (_fixed) {
                     _start = date;
                   } else {
                     _date = date;
                   }
-                  _pruneSlots();
                 }),
         child: Container(
           alignment: Alignment.center,
@@ -261,18 +377,21 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Widget _slot(int m) {
-    final booked = MockData.isSlotBooked(v, _refDate, m ~/ 60, _court);
+    final booked = _isBooked(m);
     final on = _slots.contains(m);
     return GestureDetector(
       onTap: booked
           ? null
-          : () => setState(() {
+          : () {
+              setState(() {
                 if (on) {
                   _slots.remove(m);
                 } else {
                   _slots.add(m);
                 }
-              }),
+              });
+              _requote();
+            },
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
