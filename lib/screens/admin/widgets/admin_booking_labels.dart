@@ -35,6 +35,24 @@ class BookingStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) => AppBadge(text: statusTextOf(booking), kind: kindOfBooking(booking));
 }
 
+/// Nhãn tiền bên admin: Đã nhận tiền / Lệch số tiền / Chưa nhận tiền.
+/// Khác PaymentBadge dùng chung ở chỗ có thêm "Lệch số tiền" sau khi đối soát.
+/// Đơn thanh toán trực tiếp thì không hiện gì.
+class AdminPaymentBadge extends StatelessWidget {
+  const AdminPaymentBadge({super.key, required this.booking});
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!booking.isTransfer) return const SizedBox.shrink();
+    return switch (booking.paymentStatus) {
+      'received' => const AppBadge(text: 'Đã nhận tiền', kind: BadgeKind.ok),
+      'mismatch' => const AppBadge(text: 'Lệch số tiền', kind: BadgeKind.no),
+      _ => const AppBadge(text: 'Chưa nhận tiền', kind: BadgeKind.muted),
+    };
+  }
+}
+
 /// "Đặt sân · Vãng lai" / "Giải đấu"
 String kindTextOf(Booking b) => b.isCourt ? 'Đặt sân · ${b.mode == 'cd' ? 'Cố định' : 'Vãng lai'}' : 'Giải đấu';
 

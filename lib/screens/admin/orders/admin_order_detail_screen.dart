@@ -17,16 +17,23 @@ import '../widgets/booking_actions.dart';
 
 /// Module D (Công) – Chi tiết đơn.
 /// Chờ duyệt: Duyệt / Từ chối · Đã duyệt: Hủy đơn · Đã hủy: chỉ xem.
+/// Đơn chuyển khoản: hiện trạng thái tiền + nút Đánh dấu đã nhận tiền.
 class AdminOrderDetailScreen extends StatefulWidget {
-  const AdminOrderDetailScreen({super.key, required this.booking});
-  final Booking booking; // đơn lấy từ danh sách, mở màn sẽ tải lại bản mới nhất
+  /// Mở từ danh sách đơn: hiện ngay đơn có sẵn rồi tải lại bản mới nhất.
+  AdminOrderDetailScreen({super.key, required Booking this.booking}) : bookingId = booking.id;
+
+  /// Mở từ màn Đối soát: chỉ có id đơn.
+  const AdminOrderDetailScreen.byId(this.bookingId, {super.key}) : booking = null;
+
+  final String bookingId;
+  final Booking? booking;
 
   @override
   State<AdminOrderDetailScreen> createState() => _AdminOrderDetailScreenState();
 }
 
 class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
-  late Booking _b = widget.booking;
+  late Booking? _b = widget.booking;
   Tournament? _tour;
   Object? _error;
   bool _loading = true;
@@ -53,7 +60,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
       });
     }
     try {
-      final b = await BookingService().getOne(widget.booking.id);
+      final b = await BookingService().getOne(widget.bookingId);
       Tournament? t;
       if (!b.isCourt && b.tournamentId != null) {
         t = await TournamentService().getOne(b.tournamentId!);
@@ -75,7 +82,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
 
   Future<void> _act(Future<Booking?> Function(BuildContext, Booking) action) async {
     setState(() => _busy = true);
-    final updated = await action(context, _b);
+    final updated = await action(context, _b!);
     if (!mounted) return;
     setState(() {
       if (updated != null) _b = updated;
@@ -87,7 +94,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   Widget build(BuildContext context) {
     final b = _b;
     Widget? footer;
-    if (!_loading && _error == null) {
+    if (b != null && !_loading && _error == null) {
       if (b.isPending) {
         footer = BottomBar(
           child: Row(
@@ -110,13 +117,16 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
     return Scaffold(
       appBar: const SubPageAppBar(title: 'Chi tiết đơn'),
       bottomNavigationBar: footer,
-      body: _loading
-          ? const LoadingView()
+      body: _loading || b == null
+          ? (_error != null ? _errorView() : const LoadingView())
           : _error != null
-              ? ErrorView(message: _error is ApiException ? (_error as ApiException).message : '$_error', onRetry: _load)
+              ? _errorView()
               : RefreshIndicator(onRefresh: _load, child: _body(b)),
     );
   }
+
+  Widget _errorView() =>
+      ErrorView(message: _error is ApiException ? (_error as ApiException).message : '$_error', onRetry: _load);
 
   Widget _body(Booking b) {
     return ListView(
@@ -188,12 +198,42 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
             children: [
               KeyValueRow(label: 'Tổng cộng', value: formatMoney(b.total), valueStyle: AppStyles.price.copyWith(fontSize: 17)),
               KeyValueRow(label: 'Hình thức', value: b.payLabel),
+              if (b.isTransfer) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    const Text('Thanh toán', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    const Spacer(),
+                    AdminPaymentBadge(booking: b),
+                  ]),
+                ),
+                if (b.paidAmount != null && b.paymentStatus != 'unpaid') KeyValueRow(label: 'Đã nhận', value: formatMoney(b.paidAmount!)),
+                if (b.paymentRef != null && b.paymentRef!.isNotEmpty) KeyValueRow(label: 'Mã giao dịch', value: b.paymentRef!),
+                if (b.isPaid && b.paidAt != null)
+                  KeyValueRow(label: 'Thời gian nhận', value: '${formatDate(b.paidAt!)} ${formatHourMinute(b.paidAt!)}'),
+              ],
               KeyValueRow(label: b.isCourt ? 'Mã đặt chỗ' : 'Mã đăng ký', value: b.code),
               KeyValueRow(label: 'Thời gian tạo', value: createdTextOf(b)),
             ],
           ),
         ),
         const SizedBox(height: 12),
+        if (b.isTransfer && b.paymentStatus == 'mismatch' && b.paidAmount != null) ...[
+          NoteBox(
+            kind: NoteKind.warn,
+            text: 'Khách chuyển ${formatMoney(b.paidAmount!)}, đơn cần ${formatMoney(b.total)} '
+                '(lệch ${formatMoney((b.total - b.paidAmount!).abs())}). Liên hệ khách trước khi duyệt.',
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (b.isTransfer && !b.isPaid && !b.isCancelled) ...[
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => _act(markPaidBooking),
+            icon: const Icon(Icons.price_check, size: 18),
+            label: const Text('Đánh dấu đã nhận tiền'),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (b.isPending)
           NoteBox(
             kind: NoteKind.warn,
