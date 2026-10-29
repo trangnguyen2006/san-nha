@@ -199,7 +199,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
               KeyValueRow(label: 'Tổng cộng', value: formatMoney(b.total), valueStyle: AppStyles.price.copyWith(fontSize: 17)),
               KeyValueRow(label: 'Hình thức', value: b.payLabel),
               if (b.isTransfer) ...[
-                Padding(
+                if (b.isPending) Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(children: [
                     const Text('Thanh toán', style: TextStyle(fontSize: 12, color: AppColors.muted)),
@@ -226,7 +226,7 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        if (b.isTransfer && !b.isPaid && !b.isCancelled) ...[
+        if (isUnpaidTransfer(b)) ...[
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _act(markPaidBooking),
             icon: const Icon(Icons.price_check, size: 18),

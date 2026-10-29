@@ -48,13 +48,13 @@ Future<Booking?> markPaidBooking(BuildContext context, Booking b) async {
   final ok = await showConfirmDialog(
     context,
     title: 'Đã nhận đủ tiền?',
-    message: 'Đơn ${b.code} sẽ được ghi nhận đã nhận đủ ${formatMoney(b.total)}. '
+    message: 'Đơn ${b.code} sẽ được ghi nhận đã nhận đủ ${formatMoney(b.total)} và chuyển sang Đã duyệt. '
         'Chỉ bấm khi bạn đã kiểm tra tài khoản ngân hàng.',
-    confirmText: 'Đã nhận tiền',
+    confirmText: 'Đã nhận, duyệt đơn',
     danger: false,
   );
   if (!ok || !context.mounted) return null;
-  return _run(context, () => _service.markPaid(b.id), 'Đã ghi nhận nhận tiền đơn ${b.code}');
+  return _run(context, () => _service.markPaid(b.id), 'Đã nhận tiền và duyệt đơn ${b.code}');
 }
 
 Future<Booking?> cancelBooking(BuildContext context, Booking b) async {
