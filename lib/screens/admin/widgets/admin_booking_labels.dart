@@ -24,7 +24,7 @@ IconData iconOfBooking(Booking b) => b.isPending
         : Icons.block;
 
 String statusTextOf(Booking b) => b.isCancelled
-    ? (b.cancelType == 'rejected' ? 'Đã từ chối' : 'Đã hủy')
+    ? 'Đã hủy' // gồm cả bị từ chối; lý do ghi ở Chi tiết đơn
     : (b.statusLabel.isNotEmpty ? b.statusLabel : (b.isPending ? 'Chờ duyệt' : 'Đã duyệt'));
 
 class BookingStatusBadge extends StatelessWidget {
