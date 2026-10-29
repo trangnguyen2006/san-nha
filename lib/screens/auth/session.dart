@@ -14,18 +14,12 @@ class Session {
   static AppUser? me;
 
   /// Gọi 1 lần khi mở app (trong main.dart, trước runApp).
-  /// - Khách: giữ đăng nhập, tải hồ sơ để header hiện đúng tên.
-  /// - Admin hoặc không xác định được vai trò: đăng xuất -> app luôn mở ở Trang chủ khách,
-  ///   admin phải đăng nhập lại ở trang quản trị.
+  /// Luôn đăng xuất -> mỗi lần mở app đều vào Trang chủ khách ở trạng thái chưa đăng nhập.
   static Future<void> startup() async {
-    if (FirebaseAuth.instance.currentUser == null) return;
-    try {
-      final u = await load();
-      if (u == null || u.isAdmin) await _signOutLocal();
-    } catch (_) {
-      // Không có mạng / server lỗi: không biết vai trò -> đăng xuất cho chắc
-      await _signOutLocal();
+    if (FirebaseAuth.instance.currentUser != null) {
+      await FirebaseAuth.instance.signOut();
     }
+    clear();
   }
 
   /// Gọi sau khi đăng nhập / đăng ký thành công.
@@ -40,11 +34,6 @@ class Session {
   static void clear() {
     me = null;
     MockData.isLoggedIn = false;
-  }
-
-  static Future<void> _signOutLocal() async {
-    await FirebaseAuth.instance.signOut();
-    clear();
   }
 
   static void _syncMock(AppUser? u) {
