@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/formatters.dart';
 import '../../../models/booking.dart';
 import '../../../services/api_client.dart';
 import '../../../services/booking_service.dart';
@@ -41,6 +42,19 @@ Future<Booking?> rejectBooking(BuildContext context, Booking b) async {
   );
   if (!ok || !context.mounted) return null;
   return _run(context, () => _service.reject(b.id), 'Đã từ chối đơn ${b.code}');
+}
+
+Future<Booking?> markPaidBooking(BuildContext context, Booking b) async {
+  final ok = await showConfirmDialog(
+    context,
+    title: 'Đã nhận đủ tiền?',
+    message: 'Đơn ${b.code} sẽ được ghi nhận đã nhận đủ ${formatMoney(b.total)} và chuyển sang Đã duyệt. '
+        'Chỉ bấm khi bạn đã kiểm tra tài khoản ngân hàng.',
+    confirmText: 'Đã nhận, duyệt đơn',
+    danger: false,
+  );
+  if (!ok || !context.mounted) return null;
+  return _run(context, () => _service.markPaid(b.id), 'Đã nhận tiền và duyệt đơn ${b.code}');
 }
 
 Future<Booking?> cancelBooking(BuildContext context, Booking b) async {

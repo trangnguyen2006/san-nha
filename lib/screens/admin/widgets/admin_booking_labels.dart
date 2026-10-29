@@ -24,7 +24,7 @@ IconData iconOfBooking(Booking b) => b.isPending
         : Icons.block;
 
 String statusTextOf(Booking b) => b.isCancelled
-    ? (b.cancelType == 'rejected' ? 'Đã từ chối' : 'Đã hủy')
+    ? 'Đã hủy' // gồm cả bị từ chối; lý do ghi ở Chi tiết đơn
     : (b.statusLabel.isNotEmpty ? b.statusLabel : (b.isPending ? 'Chờ duyệt' : 'Đã duyệt'));
 
 class BookingStatusBadge extends StatelessWidget {
@@ -34,6 +34,28 @@ class BookingStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppBadge(text: statusTextOf(booking), kind: kindOfBooking(booking));
 }
+
+/// Nhãn tiền bên admin: Đã nhận tiền / Lệch số tiền / Chưa nhận tiền.
+/// Khác PaymentBadge dùng chung ở chỗ có thêm "Lệch số tiền" sau khi đối soát.
+/// Đơn thanh toán trực tiếp thì không hiện gì.
+class AdminPaymentBadge extends StatelessWidget {
+  const AdminPaymentBadge({super.key, required this.booking});
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!booking.isTransfer) return const SizedBox.shrink();
+    return switch (booking.paymentStatus) {
+      'received' => const AppBadge(text: 'Đã nhận tiền', kind: BadgeKind.ok),
+      'mismatch' => const AppBadge(text: 'Lệch số tiền', kind: BadgeKind.no),
+      _ => const AppBadge(text: 'Chưa nhận tiền', kind: BadgeKind.muted),
+    };
+  }
+}
+
+/// Đơn chuyển khoản đang chờ duyệt vì chưa nhận đủ tiền (gồm cả lệch tiền).
+/// Luồng: nhận tiền rồi mới duyệt, nên đơn đã duyệt / đã hủy không tính.
+bool isUnpaidTransfer(Booking b) => b.isTransfer && b.isPending && !b.isPaid;
 
 /// "Đặt sân · Vãng lai" / "Giải đấu"
 String kindTextOf(Booking b) => b.isCourt ? 'Đặt sân · ${b.mode == 'cd' ? 'Cố định' : 'Vãng lai'}' : 'Giải đấu';
