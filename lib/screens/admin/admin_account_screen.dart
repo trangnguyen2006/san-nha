@@ -4,15 +4,17 @@ import '../../core/app_routes.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../mock/mock_data.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/headers.dart';
 import '../../widgets/menu_tile.dart';
+import '../auth/session.dart';
 import '../user/account/change_password_screen.dart';
 import '../user/account/profile_screen.dart';
 import 'admin_tournaments_screen.dart';
 import 'admin_venues_screen.dart';
 
-/// Module D (Trang) – Tài khoản Admin
+/// Module A (Trinh) – Tài khoản Admin
 class AdminAccountScreen extends StatefulWidget {
   const AdminAccountScreen({super.key});
 
@@ -23,9 +25,14 @@ class AdminAccountScreen extends StatefulWidget {
 class _AdminAccountScreenState extends State<AdminAccountScreen> {
   void _open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) => setState(() {}));
 
+  /// Đăng xuất Firebase thật, xóa phiên, rồi về màn đăng nhập admin.
   Future<void> _logout() async {
     final ok = await showConfirmDialog(context, title: 'Đăng xuất?', message: 'Bạn sẽ quay về màn đăng nhập admin.', confirmText: 'Đăng xuất', icon: Icons.logout);
     if (!ok || !mounted) return;
+    await AuthService().signOut();
+    Session.clear();
+    if (!mounted) return;
+    showAppToast(context, 'Đã đăng xuất');
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.adminLogin, (_) => false);
   }
 

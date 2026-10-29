@@ -4,13 +4,15 @@ import '../../core/theme.dart';
 import '../../mock/mock_data.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/cards.dart';
-import '../../widgets/court_image.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import '../user/venue/venue_adapter.dart';
+import '../user/venue/venue_photo_card.dart';
 import 'admin_venue_form_screen.dart';
+import 'admin_venue_store.dart';
 import 'admin_venues_screen.dart';
 
-/// Module D (Trang) – Chi tiết sân (admin): Thông tin / Bảng giá, nút Sửa sân.
+/// Module A (Trinh) – Chi tiết sân (admin): ảnh thật, Thông tin / Bảng giá, bật/tắt nhận khách, nút Sửa sân.
 class AdminVenueDetailScreen extends StatefulWidget {
   const AdminVenueDetailScreen({super.key, required this.venue});
   final MockVenue venue;
@@ -20,15 +22,21 @@ class AdminVenueDetailScreen extends StatefulWidget {
 }
 
 class _AdminVenueDetailScreenState extends State<AdminVenueDetailScreen> {
+  final _store = AdminVenueStore.instance;
   int _tab = 0;
   int _slide = 0;
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: MockData.adminRevision,
-      builder: (context, _, __) {
-        final v = widget.venue;
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        // Lấy bản mới nhất trong kho (vd. vừa sửa xong), không có thì dùng bản truyền vào
+        final v = _store.byId(widget.venue.id) ?? widget.venue;
+        final images = venueImagesById[v.id] ?? const <String>[];
+        final count = images.isEmpty ? 4 : images.length;
+        if (_slide >= count) _slide = 0;
+
         return Scaffold(
           appBar: SubPageAppBar(title: v.name),
           body: ListView(
@@ -38,9 +46,9 @@ class _AdminVenueDetailScreenState extends State<AdminVenueDetailScreen> {
                 child: Stack(
                   children: [
                     PageView.builder(
-                      itemCount: 4,
+                      itemCount: count,
                       onPageChanged: (i) => setState(() => _slide = i),
-                      itemBuilder: (_, i) => CourtImage(sport: v.sport, variant: i, height: 210),
+                      itemBuilder: (_, i) => VenuePhoto(venue: v, height: 210, index: i),
                     ),
                     Positioned(
                       right: 12,
@@ -48,7 +56,7 @@ class _AdminVenueDetailScreenState extends State<AdminVenueDetailScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: Colors.black.withAlpha(115), borderRadius: BorderRadius.circular(10)),
-                        child: Text('${_slide + 1}/4', style: const TextStyle(color: Colors.white, fontSize: 11)),
+                        child: Text('${_slide + 1}/$count', style: const TextStyle(color: Colors.white, fontSize: 11)),
                       ),
                     ),
                   ],

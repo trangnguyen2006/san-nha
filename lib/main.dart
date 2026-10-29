@@ -5,12 +5,15 @@ import 'core/app_routes.dart';
 import 'core/theme.dart';
 import 'firebase_options.dart';
 import 'screens/admin/admin_shell.dart';
+import 'screens/auth/session.dart';
 import 'screens/user/user_shell.dart';
 import 'widgets/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Mở app: khách giữ đăng nhập, admin bị đăng xuất -> luôn mở ở Trang chủ khách.
+  await Session.startup();
   runApp(const MyApp());
 }
 

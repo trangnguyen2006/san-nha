@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/app_routes.dart';
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../services/auth_service.dart';
+import '../../auth/session.dart';
 import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/menu_tile.dart';
@@ -24,7 +26,9 @@ class _AccountScreenState extends State<AccountScreen> {
     final ok = await showConfirmDialog(context,
         title: 'Đăng xuất?', message: 'Bạn cần đăng nhập lại để đặt sân và xem lịch đã đặt.', confirmText: 'Đăng xuất', icon: Icons.logout);
     if (!ok || !mounted) return;
-    MockData.isLoggedIn = false; // TODO(Trinh): AuthService.logout()
+    await AuthService().signOut();
+    Session.clear();
+    if (!mounted) return;
     showAppToast(context, 'Đã đăng xuất');
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.userShell, (_) => false);
   }

@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../mock/mock_data.dart';
+import '../../models/venue.dart';
 import '../../widgets/app_dialogs.dart';
+import '../../widgets/cards.dart';
 import '../../widgets/filter_chips.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import '../user/venue/venue_adapter.dart';
+import 'admin_venue_store.dart';
 
-/// Module D (Trang) – Thêm sân mới / Sửa sân.
+/// Module A (Trinh) – Thêm sân mới / Sửa sân, lưu thật qua API.
 /// venue == null  -> Thêm sân;  venue != null -> Sửa sân.
 class AdminVenueFormScreen extends StatefulWidget {
   const AdminVenueFormScreen({super.key, this.venue});
@@ -29,6 +33,8 @@ class _AdminVenueFormScreenState extends State<AdminVenueFormScreen> {
   late final _pHoliday = TextEditingController(text: '${widget.venue?.priceHoliday ?? ''}');
   late final _pFixed = TextEditingController(text: '${widget.venue?.priceFixed ?? ''}');
   final Map<String, String> _err = {};
+  bool _saving = false;
+  String? _formError;
 
   bool get _edit => widget.venue != null;
 
@@ -40,51 +46,69 @@ class _AdminVenueFormScreenState extends State<AdminVenueFormScreen> {
     super.dispose();
   }
 
-  int? _int(TextEditingController c) => int.tryParse(c.text.replaceAll('.', '').trim());
+  int? _int(TextEditingController c) => int.tryParse(c.text.replaceAll('.', '').replaceAll(',', '').trim());
 
-  void _save() {
+  /// Môn của UI -> mã môn của API
+  String _code(Sport s) => switch (s) {
+        Sport.badminton => 'cl',
+        Sport.pickleball => 'pb',
+        Sport.football => 'bd',
+        Sport.tennis => 'tn',
+      };
+
+  Future<void> _save() async {
     _err.clear();
+    _formError = null;
     if (_name.text.trim().isEmpty) _err['name'] = 'Nhập tên sân';
     if (_street.text.trim().isEmpty) _err['street'] = 'Nhập số nhà, đường';
     if (_ward.text.trim().isEmpty) _err['ward'] = 'Nhập phường / xã';
-    if (_phone.text.trim().length < 9) _err['phone'] = 'Số điện thoại chưa đúng';
+    if (!RegExp(r'^0\d{9}$').hasMatch(_phone.text.replaceAll(RegExp(r'\s'), ''))) {
+      _err['phone'] = 'Số điện thoại gồm 10 số, bắt đầu bằng 0';
+    }
     final courts = _int(_courts);
     if (courts == null || courts < 1 || courts > 5) _err['courts'] = 'Từ 1 đến 5 sân con';
     for (final e in {'pWeekday': _pWeekday, 'pWeekend': _pWeekend, 'pHoliday': _pHoliday, 'pFixed': _pFixed}.entries) {
-      if (_int(e.value) == null) _err[e.key] = 'Nhập giá';
+      final n = _int(e.value);
+      if (n == null || n <= 0) _err[e.key] = 'Nhập giá lớn hơn 0';
     }
     setState(() {});
     if (_err.isNotEmpty) return;
 
-    // TODO(Trang): VenueService.create / update
-    if (_edit) {
-      widget.venue!
-        ..sport = _sport
-        ..name = _name.text.trim()
-        ..street = _street.text.trim()
-        ..ward = _ward.text.trim()
-        ..phone = _phone.text.trim()
-        ..courts = courts!
-        ..priceWeekday = _int(_pWeekday)!
-        ..priceWeekend = _int(_pWeekend)!
-        ..priceHoliday = _int(_pHoliday)!
-        ..priceFixed = _int(_pFixed)!;
-    } else {
-      MockData.venues.add(MockVenue(
-        id: 'v${DateTime.now().millisecondsSinceEpoch}',
-        name: _name.text.trim(),
-        sport: _sport,
-        street: _street.text.trim(),
-        ward: _ward.text.trim(),
-        phone: _phone.text.trim(),
-        courts: courts!,
-        priceWeekday: _int(_pWeekday)!,
-        priceWeekend: _int(_pWeekend)!,
-        priceHoliday: _int(_pHoliday)!,
-        priceFixed: _int(_pFixed)!,
-      ));
+    // Sửa sân: API ghi đè cả sân nên phải gửi kèm ảnh và tọa độ cũ, nếu không sẽ mất.
+    final old = widget.venue;
+    final loc = old == null ? null : venueLocationById[old.id];
+    final venue = Venue(
+      id: old?.id ?? '',
+      name: _name.text.trim(),
+      sport: _code(_sport),
+      street: _street.text.trim(),
+      ward: _ward.text.trim(),
+      phone: _phone.text.trim(),
+      courts: courts!,
+      prices: VenuePrices(
+        weekday: _int(_pWeekday)!,
+        weekend: _int(_pWeekend)!,
+        holiday: _int(_pHoliday)!,
+        fixed: _int(_pFixed)!,
+      ),
+      accepting: old?.accepting ?? true,
+      images: old == null ? const [] : (venueImagesById[old.id] ?? const []),
+      lat: loc?.lat,
+      lng: loc?.lng,
+    );
+
+    setState(() => _saving = true);
+    try {
+      await AdminVenueStore.instance.save(venue, isNew: !_edit);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _formError = AdminVenueStore.messageOf(e);
+      });
+      return;
     }
-    MockData.notifyAdmin();
+    if (!mounted) return;
     showAppToast(context, _edit ? 'Đã lưu thay đổi' : 'Đã thêm sân');
     Navigator.pop(context);
   }
@@ -102,8 +126,8 @@ class _AdminVenueFormScreenState extends State<AdminVenueFormScreen> {
           Row(
             children: [
               InkWell(
-                // TODO(Trang): thêm package image_picker để chọn nhiều ảnh
-                onTap: () => showAppToast(context, 'Cần thêm image_picker để chọn ảnh'),
+                // Tải ảnh lên cần thêm image_picker + nơi lưu ảnh, chưa làm trong đợt này
+                onTap: () => showAppToast(context, 'Chưa hỗ trợ tải ảnh lên. Sân chưa có ảnh sẽ hiện ảnh minh họa theo môn.'),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   width: 84,
@@ -122,7 +146,7 @@ class _AdminVenueFormScreenState extends State<AdminVenueFormScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text('Chọn nhiều ảnh cùng lúc. Khi chưa có ảnh, app hiển thị ảnh minh họa theo môn.', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
+          const Text('Khi chưa có ảnh, app hiển thị ảnh minh họa theo môn.', style: TextStyle(fontSize: 11.5, color: AppColors.muted)),
           gap,
           const Text('Môn thể thao', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -170,9 +194,20 @@ class _AdminVenueFormScreenState extends State<AdminVenueFormScreen> {
               Expanded(child: AppTextField(label: 'Đặt cố định', hint: '70000', controller: _pFixed, keyboardType: TextInputType.number, helper: 'Gói 12 buổi/tháng', errorText: _err['pFixed'])),
             ],
           ),
+          if (_formError != null) ...[
+            gap,
+            NoteBox(kind: NoteKind.bad, text: _formError!),
+          ],
         ],
       ),
-      bottomNavigationBar: BottomBar(child: ElevatedButton(onPressed: _save, child: Text(_edit ? 'Lưu thay đổi' : 'Thêm sân'))),
+      bottomNavigationBar: BottomBar(
+        child: ElevatedButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text(_edit ? 'Lưu thay đổi' : 'Thêm sân'),
+        ),
+      ),
     );
   }
 }
