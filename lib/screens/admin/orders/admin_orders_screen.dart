@@ -10,6 +10,7 @@ import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
 import '../reconcile/admin_reconcile_screen.dart';
 import '../widgets/admin_booking_card.dart';
+import '../widgets/admin_booking_labels.dart';
 import '../widgets/booking_actions.dart';
 
 /// Module D (Công) – Đơn đặt: tab Sân / Giải đấu, lọc trạng thái, lọc theo giải / sân.
@@ -23,7 +24,7 @@ class AdminOrdersScreen extends StatefulWidget {
     this.showBack = false,
   });
 
-  final String? initialStatus; // null = Tất cả · pending | approved | rejected | cancelled
+  final String? initialStatus; // null = Tất cả · pending | unpaid | approved | rejected | cancelled
   final String initialType; // court | tournament
   final String? tournamentId; // lọc theo 1 giải
   final String? venueId; // lọc theo 1 sân
@@ -41,9 +42,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
   late Future<List<Booking>> _future = BookingService().getAll();
 
+  // 'unpaid' = đơn chuyển khoản chưa nhận đủ tiền
   // 'rejected' = từ chối khi đang chờ · 'cancelled' = hủy sau khi đã duyệt
-  static const _statusList = <String?>[null, 'pending', 'approved', 'rejected', 'cancelled'];
-  static const _statusLabel = ['Tất cả', 'Chờ duyệt', 'Đã duyệt', 'Từ chối', 'Đã hủy'];
+  static const _statusList = <String?>[null, 'pending', 'unpaid', 'approved', 'rejected', 'cancelled'];
+  static const _statusLabel = ['Tất cả', 'Chờ duyệt', 'Chưa nhận tiền', 'Đã duyệt', 'Từ chối', 'Đã hủy'];
 
   @override
   void initState() {
@@ -67,6 +69,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
   static bool _match(Booking b, String? status) => switch (status) {
         null => true,
+        'unpaid' => isUnpaidTransfer(b),
         'rejected' => b.isCancelled && b.cancelType == 'rejected',
         'cancelled' => b.isCancelled && b.cancelType != 'rejected',
         _ => b.status == status,

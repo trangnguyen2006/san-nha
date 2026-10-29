@@ -43,6 +43,7 @@ class _AdminBookingCardState extends State<AdminBookingCard> {
           Row(
             children: [
               Expanded(child: Text(kindTextOf(b), style: const TextStyle(fontSize: 11.5, color: AppColors.muted))),
+              if (!b.isCancelled) ...[AdminPaymentBadge(booking: b), const SizedBox(width: 6)],
               BookingStatusBadge(booking: b),
             ],
           ),

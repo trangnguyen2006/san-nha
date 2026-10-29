@@ -9,6 +9,7 @@ import '../../../services/user_service.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
 import '../orders/admin_orders_screen.dart';
+import '../reconcile/admin_reconcile_screen.dart';
 import '../widgets/admin_booking_card.dart';
 import '../widgets/admin_booking_labels.dart';
 import '../widgets/booking_actions.dart';
@@ -180,6 +181,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 Expanded(child: _stat('Chưa duyệt', pending.length, Icons.schedule, AppColors.amber, () => _openOrders('pending'))),
               ],
             ),
+            const SizedBox(height: 10),
+            _reconcileCard(all.where(isUnpaidTransfer).length),
             const SizedBox(height: 18),
             Row(
               children: [
@@ -206,6 +209,46 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 6), child: AdminBookingCard(key: ValueKey(b.id), booking: b)),
       ],
     ];
+  }
+
+  /// Thẻ mở màn Đối soát chuyển khoản.
+  Widget _reconcileCard(int unpaid) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AppColors.border)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminReconcileScreen())),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.lightGreen, borderRadius: BorderRadius.circular(10)),
+                child: const Icon(Icons.upload_file, color: AppColors.darkGreen, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Đối soát chuyển khoản', style: AppStyles.section),
+                    const SizedBox(height: 2),
+                    Text(
+                      unpaid == 0 ? 'Mọi đơn chuyển khoản đã nhận tiền' : '$unpaid đơn chuyển khoản chưa nhận tiền',
+                      style: AppStyles.muted,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _stat(String title, int n, IconData icon, Color color, VoidCallback onTap) {

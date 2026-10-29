@@ -53,6 +53,9 @@ class AdminPaymentBadge extends StatelessWidget {
   }
 }
 
+/// Đơn chuyển khoản còn hiệu lực nhưng chưa nhận đủ tiền (gồm cả lệch tiền).
+bool isUnpaidTransfer(Booking b) => b.isTransfer && !b.isCancelled && !b.isPaid;
+
 /// "Đặt sân · Vãng lai" / "Giải đấu"
 String kindTextOf(Booking b) => b.isCourt ? 'Đặt sân · ${b.mode == 'cd' ? 'Cố định' : 'Vãng lai'}' : 'Giải đấu';
 
