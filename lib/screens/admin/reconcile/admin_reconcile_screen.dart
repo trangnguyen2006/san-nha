@@ -177,13 +177,16 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
         else
           AppCard(
             padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (int i = 0; i < r.rows.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  _row(r.rows[i]),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(11), // nền dòng lệch tiền không tràn góc bo
+              child: Column(
+                children: [
+                  for (int i = 0; i < r.rows.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    _row(r.rows[i]),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         const SizedBox(height: 16),
