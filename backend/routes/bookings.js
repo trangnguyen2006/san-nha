@@ -304,7 +304,8 @@ function transition(id, action) {
   });
 }
 
-// PATCH /bookings/:id/paid: admin tự đánh dấu đã nhận đủ tiền (đơn chuyển khoản)
+// PATCH /bookings/:id/paid: admin tự đánh dấu đã nhận đủ tiền (đơn chuyển khoản).
+// Nhận tiền rồi mới duyệt: đơn đang chờ thì chuyển luôn sang Đã duyệt.
 router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
   try {
     const ref = bookings.doc(req.params.id);
@@ -325,6 +326,7 @@ router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
         paymentStatus: "received",
         paidAmount: b.total,
         paidAt: FieldValue.serverTimestamp(),
+        ...(b.status === "pending" ? { status: "approved" } : {}),
       });
     });
     res.json(toJson(await ref.get()));
