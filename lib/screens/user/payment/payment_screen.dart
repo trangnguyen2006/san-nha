@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../models/booking.dart';
+import '../../../widgets/cards.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
-import '../../../widgets/order_summary_card.dart';
+import 'order_draft.dart';
 import 'payment_success_screen.dart';
 import 'qr_payment_screen.dart';
 
 /// Module C (Bảo) – Biên lai thanh toán: xem lại đơn, chọn cách thanh toán.
+/// Bấm Tiếp tục mới gửi đơn lên server (BookingService) để có mã SN thật:
+/// chuyển khoản -> màn QR với mã đó, trực tiếp -> màn Gửi yêu cầu.
 class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({super.key, required this.order});
-  final MockOrder order;
+  /// Đăng ký giải từ màn Chi tiết giải (Module B) – còn truyền MockOrder.
+  PaymentScreen({super.key, required MockOrder order}) : draft = OrderDraft.fromMock(order);
+
+  const PaymentScreen.draft({super.key, required this.draft});
+
+  final OrderDraft draft;
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -19,33 +27,63 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   bool _transfer = true;
+  bool _sending = false;
+  String? _error;
 
-  void _continue() {
-    widget.order.payByTransfer = _transfer;
-    if (_transfer) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => QrPaymentScreen(order: widget.order)));
-    } else {
-      submitOrder(context, widget.order);
+  Future<void> _continue() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final Booking booking;
+    try {
+      booking = await widget.draft.submit(transfer: _transfer);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = '$e';
+        });
+      }
+      return;
     }
+    if (!mounted) return;
+    // Đơn đã tạo xong: bỏ các màn chọn lịch / thanh toán khỏi lịch sử.
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => booking.isTransfer ? QrPaymentScreen(booking: booking) : PaymentSuccessScreen(booking: booking),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isCourt = widget.order.isCourt;
+    final isCourt = widget.draft.isCourt;
     return Scaffold(
       appBar: const SubPageAppBar(title: 'Biên lai thanh toán'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          OrderSummaryCard(order: widget.order),
+          OrderSummary.draft(widget.draft),
           const SizedBox(height: 16),
           const SectionLabel('Hình thức thanh toán'),
           _option(Icons.qr_code_2, 'Chuyển khoản', 'Quét mã QR bằng app ngân hàng', _transfer, () => setState(() => _transfer = true)),
           const SizedBox(height: 10),
           _option(Icons.payments_outlined, 'Thanh toán trực tiếp', isCourt ? 'Trả tại sân khi đến chơi' : 'Trả tại quầy khi đến tham gia', !_transfer,
               () => setState(() => _transfer = false)),
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            NoteBox(kind: NoteKind.bad, text: _error!),
+          ],
           const SizedBox(height: 18),
-          ElevatedButton(onPressed: _continue, child: const Text('Tiếp tục')),
+          ElevatedButton(
+            onPressed: _sending ? null : _continue,
+            child: _sending
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('Tiếp tục'),
+          ),
         ],
       ),
     );
@@ -60,7 +98,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        onTap: _sending ? null : onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 62),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -84,22 +122,4 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ),
     );
   }
-}
-
-/// Gửi đơn (giả): lưu vào "Hoạt động của tôi" + danh sách đơn của Admin
-/// (cùng 1 đơn, nên admin duyệt / từ chối thì khách thấy ngay), rồi mở màn Gửi yêu cầu.
-/// TODO(Bảo): thay bằng BookingService.createCourtBooking / registerTournament.
-void submitOrder(BuildContext context, MockOrder order) {
-  MockData.myOrders.insert(0, order); // khách: Hoạt động của tôi
-  MockData.adminOrders.insert(0, order); // admin: Đơn đặt, Trang chủ "Cần duyệt ngay"
-  if (!order.isCourt) {
-    final t = order.tournament!;
-    if (t.left > 0) t.left--; // giữ suất ngay khi gửi đăng ký
-  }
-  MockData.notifyAdmin(); // các màn admin đang mở tự vẽ lại, cập nhật số trên tab Đơn đặt
-  Navigator.pushAndRemoveUntil(
-    context,
-    MaterialPageRoute(builder: (_) => PaymentSuccessScreen(order: order)),
-    (route) => route.isFirst,
-  );
 }
