@@ -161,4 +161,9 @@ class BookingService {
   Future<Booking> cancel(String id) async => Booking.fromJson(
     asMap(await _api.patch('/bookings/$id/cancel', auth: true)),
   );
+
+  /// Đánh dấu đơn chuyển khoản đã nhận đủ tiền (admin tự xác nhận).
+  Future<Booking> markPaid(String id) async => Booking.fromJson(
+    asMap(await _api.patch('/bookings/$id/paid', auth: true)),
+  );
 }

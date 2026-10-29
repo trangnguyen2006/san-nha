@@ -6,7 +6,9 @@ class ImportRow {
   final String time;
   final int? amount;
   final String content;
+  final String ref; // mã giao dịch trên sao kê
   final String? code;
+  final String? bookingId; // id đơn khớp mã (null nếu không có đơn)
   final int? expected; // tổng tiền của đơn (nếu tìm thấy)
   final String? customer;
   final String result; // matched | mismatch | not_found | no_code | not_transfer | cancelled | duplicate
@@ -17,7 +19,9 @@ class ImportRow {
         time = d['time'] ?? '',
         amount = (d['amount'] as num?)?.toInt(),
         content = d['content'] ?? '',
+        ref = d['ref'] ?? '',
         code = d['code'],
+        bookingId = d['bookingId'],
         expected = (d['expected'] as num?)?.toInt(),
         customer = d['customer'],
         result = d['result'] ?? '',

@@ -34,7 +34,7 @@ function receiveFile(req, res, next) {
 }
 
 const RESULT_LABEL = {
-  matched: "Khớp, đã nhận tiền",
+  matched: "Khớp, đã nhận tiền và duyệt đơn",
   mismatch: "Lệch số tiền",
   not_found: "Không có đơn này",
   no_code: "Không có mã đơn, bỏ qua",
@@ -128,6 +128,10 @@ router.post(
               paymentRef: r.ref || null,
               paymentNote: r.content,
               paidAt: FieldValue.serverTimestamp(),
+              // Khớp đúng tiền thì tự duyệt đơn đang chờ; lệch tiền vẫn duyệt tay
+              ...(result === "matched" && b.data.status === "pending"
+                ? { status: "approved" }
+                : {}),
             },
           ]);
         }

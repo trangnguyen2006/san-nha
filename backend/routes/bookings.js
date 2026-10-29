@@ -304,6 +304,35 @@ function transition(id, action) {
   });
 }
 
+// PATCH /bookings/:id/paid: admin tự đánh dấu đã nhận đủ tiền (đơn chuyển khoản)
+router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const ref = bookings.doc(req.params.id);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn.");
+      const b = snap.data();
+      if (b.pay !== "ck") {
+        throw new HttpError(409, "Đơn thanh toán trực tiếp không cần đánh dấu tiền.");
+      }
+      if (b.status === "cancelled") {
+        throw new HttpError(409, "Đơn đã hủy, không đánh dấu nhận tiền được.");
+      }
+      if (b.paymentStatus === "received") {
+        throw new HttpError(409, "Đơn đã được ghi nhận nhận tiền.");
+      }
+      tx.update(ref, {
+        paymentStatus: "received",
+        paidAmount: b.total,
+        paidAt: FieldValue.serverTimestamp(),
+      });
+    });
+    res.json(toJson(await ref.get()));
+  } catch (e) {
+    next(e);
+  }
+});
+
 for (const action of ["approve", "reject", "cancel"]) {
   router.patch(
     `/:id/${action}`,
