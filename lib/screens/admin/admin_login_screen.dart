@@ -2,17 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/theme.dart';
-import '../../mock/mock_data.dart';
-import '../../widgets/cards.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import '../auth/session.dart';
 
-// Lưu tạm tài khoản admin khi tick "Lưu mật khẩu" (mất khi tắt app).
-// TODO(Trang): khi nối AuthService có thể lưu bằng shared_preferences.
-String? _savedId;
-String? _savedPass;
-
-/// Module D (Trang) – Đăng nhập Admin
+/// Module A (Trinh) – Đăng nhập Admin. Không phải admin thì báo lỗi, không cho vào.
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key});
 
@@ -21,36 +16,44 @@ class AdminLoginScreen extends StatefulWidget {
 }
 
 class _AdminLoginScreenState extends State<AdminLoginScreen> {
-  final _phone = TextEditingController(text: _savedId ?? '');
-  final _pass = TextEditingController(text: _savedPass ?? '');
-  bool _remember = _savedId != null;
+  final _id = TextEditingController();
+  final _pass = TextEditingController();
+  bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _phone.dispose();
+    _id.dispose();
     _pass.dispose();
     super.dispose();
   }
 
-  void _login() {
-    if (_phone.text.trim().isEmpty || _pass.text.isEmpty) {
+  Future<void> _login() async {
+    final id = _id.text.trim();
+    if (id.isEmpty || _pass.text.isEmpty) {
       setState(() => _error = 'Nhập email/số điện thoại và mật khẩu');
       return;
     }
-    // TODO(Trang): AuthService.login + kiểm tra role admin
-    if (!MockData.checkAdminLogin(_phone.text, _pass.text)) {
-      setState(() => _error = 'Email/số điện thoại hoặc mật khẩu không đúng');
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      // Sai mật khẩu hoặc không phải admin -> ném lỗi, tự đăng xuất
+      await AuthService().signInAdmin(id, _pass.text);
+      try {
+        await Session.load();
+      } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = AuthService.messageFor(e);
+      });
       return;
     }
-    if (_remember) {
-      _savedId = _phone.text.trim();
-      _savedPass = _pass.text;
-    } else {
-      _savedId = null;
-      _savedPass = null;
-    }
-    setState(() => _error = null);
+    if (!mounted) return;
+    setState(() => _loading = false);
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.adminShell, (_) => false);
   }
 
@@ -88,19 +91,17 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTextField(label: 'Email hoặc số điện thoại', hint: 'Nhập email hoặc số điện thoại', controller: _phone, prefixIcon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
+                AppTextField(label: 'Email hoặc số điện thoại', hint: 'Nhập email hoặc số điện thoại', controller: _id, prefixIcon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 14),
                 AppTextField(label: 'Mật khẩu', hint: 'Nhập mật khẩu', controller: _pass, prefixIcon: Icons.lock_outline, obscure: true, errorText: _error),
-                Row(
-                  children: [
-                    Checkbox(value: _remember, activeColor: AppColors.darkGreen, onChanged: (v) => setState(() => _remember = v ?? false)),
-                    const Text('Lưu mật khẩu', style: TextStyle(fontSize: 12)),
-                  ],
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  onPressed: _loading ? null : _login,
+                  child: _loading
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Đăng nhập'),
                 ),
-                const SizedBox(height: 4),
-                ElevatedButton(onPressed: _login, child: const Text('Đăng nhập')),
                 const SizedBox(height: 10),
-                const NoteBox(text: 'Tài khoản demo: admin@sannha.vn (hoặc 0908 123 456), mật khẩu 123456'),
                 TextButton(
                   onPressed: () => Navigator.pushNamedAndRemoveUntil(context, AppRoutes.userShell, (_) => false),
                   child: const Text('Về app khách hàng'),

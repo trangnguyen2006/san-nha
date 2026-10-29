@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/theme.dart';
-import '../../mock/mock_data.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/auth_scaffold.dart';
-import '../../widgets/cards.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import 'session.dart';
 
-/// Module A (Trinh) – Đăng nhập. Gọi AuthService khi có API.
+/// Module A (Trinh) – Đăng nhập khách (email hoặc số điện thoại).
+/// Tài khoản admin không được đăng nhập ở đây, phải qua trang quản trị.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.popOnSuccess = false});
 
@@ -21,21 +22,21 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController();
+  final _id = TextEditingController();
   final _pass = TextEditingController();
-  bool _remember = false;
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _email.dispose();
+    _id.dispose();
     _pass.dispose();
     super.dispose();
   }
 
   Future<void> _login() async {
-    if (_email.text.trim().isEmpty || _pass.text.isEmpty) {
+    final id = _id.text.trim();
+    if (id.isEmpty || _pass.text.isEmpty) {
       setState(() => _error = 'Nhập email/số điện thoại và mật khẩu');
       return;
     }
@@ -43,17 +44,29 @@ class _LoginScreenState extends State<LoginScreen> {
       _loading = true;
       _error = null;
     });
-    // TODO(Trinh): thay bằng await AuthService.login(...) và bắt lỗi e.message
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-    if (!MockData.checkUserLogin(_email.text, _pass.text)) {
+    try {
+      await AuthService().signIn(id, _pass.text);
+      final me = await Session.load();
+      if (me != null && me.isAdmin) {
+        // Tài khoản admin -> không cho vào app khách
+        await AuthService().signOut();
+        Session.clear();
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _error = 'Đây là tài khoản quản trị, hãy đăng nhập ở trang quản trị.';
+        });
+        return;
+      }
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Email/số điện thoại hoặc mật khẩu không đúng';
+        _error = AuthService.messageFor(e);
       });
       return;
     }
-    MockData.isLoggedIn = true;
+    if (!mounted) return;
     setState(() => _loading = false);
     showAppToast(context, 'Đăng nhập thành công');
     if (widget.popOnSuccess) {
@@ -73,15 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
         const Center(child: Text('Sân Nhà', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.darkGreen))),
         const Center(child: Text('Tìm sân, đặt lịch, chơi ngay', style: AppStyles.muted)),
         const SizedBox(height: 20),
-        AppTextField(label: 'Email hoặc số điện thoại', hint: 'Nhập email hoặc số điện thoại', controller: _email, prefixIcon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
+        AppTextField(label: 'Email hoặc số điện thoại', hint: 'Nhập email hoặc số điện thoại', controller: _id, prefixIcon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
         const SizedBox(height: 14),
         AppTextField(label: 'Mật khẩu', hint: 'Nhập mật khẩu', controller: _pass, prefixIcon: Icons.lock_outline, obscure: true, errorText: _error),
-        const SizedBox(height: 8),
-        const NoteBox(text: 'Tài khoản demo: nguyenvana@email.com (hoặc 0901 234 567), mật khẩu 123456'),
         Row(
           children: [
-            Checkbox(value: _remember, activeColor: AppColors.darkGreen, onChanged: (v) => setState(() => _remember = v ?? false)),
-            const Text('Lưu mật khẩu', style: TextStyle(fontSize: 12)),
             const Spacer(),
             TextButton(onPressed: () => Navigator.pushNamed(context, AppRoutes.forgotPassword), child: const Text('Quên mật khẩu?')),
           ],
