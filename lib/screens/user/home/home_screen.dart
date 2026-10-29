@@ -14,6 +14,7 @@ import '../../../widgets/state_views.dart';
 import '../venue/venue_adapter.dart';
 import '../venue/venue_photo_card.dart';
 import '../venue/venue_detail_screen.dart';
+import 'notification_feed.dart';
 import 'notifications_screen.dart';
 
 /// Module B (Trang) – Trang chủ: danh sách sân từ API, tìm kiếm, lọc theo môn.
@@ -66,7 +67,20 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
   }
+  bool _notifLoading = false;
 
+  /// Tải thông báo cho chuông. Lỗi thì bỏ qua (không ảnh hưởng danh sách sân).
+  Future<void> _loadNotifications() async {
+    if (_notifLoading) return;
+    _notifLoading = true;
+    try {
+      await NotificationFeed.load();
+    } catch (_) {
+      // im lặng: chuông chỉ là phụ
+    }
+    _notifLoading = false;
+    if (mounted) setState(() {});
+  }
   void _retry() {
     setState(() => _error = null); // quay lại vòng xoay đang tải
     _load();
@@ -136,7 +150,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = _filtered();
     return RefreshIndicator(
       color: AppColors.darkGreen,
-      onRefresh: _load,
+      onRefresh: () async {
+        await Future.wait([_load(), _loadNotifications()]);
+      },
       child: list.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -152,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (_, i) => VenuePhotoCard(
                 venue: list[i],
                 onTap: () => Navigator.push(
@@ -167,7 +183,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _header(BuildContext context) {
-    final unread = MockData.notifications.where((n) => !n.read).length;
+       // Mở app / đăng nhập / đăng xuất / đổi tài khoản -> tải lại thông báo sau khi vẽ xong.
+    if (NotificationFeed.stale && !_notifLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadNotifications());
+    }
+    final unread = NotificationFeed.loggedIn ? NotificationFeed.unread : 0;
     final d = DateTime.now();
     return GreenHeader(
       child: Row(

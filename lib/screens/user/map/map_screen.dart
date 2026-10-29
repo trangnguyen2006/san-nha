@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/api_config.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../services/api_client.dart';
+import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/badges.dart';
 import '../../../widgets/cards.dart';
-import '../../../widgets/fake_map.dart';
 import '../../../widgets/filter_chips.dart';
 import '../../../widgets/state_views.dart';
+import '../venue/venue_adapter.dart';
 import '../venue/venue_detail_screen.dart';
+import '../venue/venue_photo_card.dart';
 
-/// Module B (Công) – Bản đồ: lọc môn, tìm theo tên sân / đường / phường mới.
+/// Module B (Trang) – Bản đồ thật (OpenStreetMap): sân thật từ API, lọc môn,
+/// tìm theo tên sân / đường / phường mới, vị trí của tôi, chỉ đường Google Maps.
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -20,27 +29,142 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  static const _hcm = LatLng(10.7769, 106.7009); // trung tâm TP.HCM
+
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
+  final _map = MapController();
   final Set<Sport> _off = {};
   bool _showResults = false;
   String? _selectedId;
+
+  /// null = đang tải lần đầu
+  List<MockVenue>? _venues;
+
+  /// Tọa độ thật của từng sân (sân thiếu lat/lng thì không có ở đây).
+  final Map<String, LatLng> _points = {};
+  String? _error;
+  bool _mapReady = false;
+  LatLng? _me;
+  bool _locating = false;
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
     _ctrl.dispose();
     _focus.dispose();
+    _map.dispose();
     super.dispose();
   }
 
+  // ================= DỮ LIỆU =================
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final list = await VenueService().getAll();
+      if (!mounted) return;
+      _points.clear();
+      for (final v in list) {
+        if (v.lat != null && v.lng != null)
+          _points[v.id] = LatLng(v.lat!, v.lng!);
+      }
+      setState(() => _venues = list.map(toMockVenue).toList());
+      _fitAll();
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is ApiException
+          ? e.message
+          : 'Không tải được danh sách sân.';
+      if (_venues == null) {
+        setState(() => _error = msg);
+      } else {
+        showAppToast(context, msg);
+      }
+    }
+  }
+
   String get _q => _ctrl.text;
-  List<MockVenue> get _matches => MockData.searchVenues(_q).where((v) => !_off.contains(v.sport)).toList();
+
+  /// Sân sau khi lọc môn.
+  List<MockVenue> get _all => (_venues ?? const <MockVenue>[])
+      .where((v) => !_off.contains(v.sport))
+      .toList();
+
+  /// Sân khớp từ khóa (tìm không dấu), có vị trí của tôi thì xếp gần trước.
+  List<MockVenue> get _matches {
+    const stop = {'tp', 'hcm', 'tphcm', 'ho', 'chi', 'minh'};
+    final split = RegExp(r'[\s,./\-]+');
+    final tokens = normalizeVi(_q)
+        .split(split)
+        .where((t) => t.isNotEmpty && !stop.contains(t))
+        .toList();
+    // Tìm trên TẤT CẢ môn (chip môn chỉ ẩn/hiện ghim trên bản đồ).
+    final out = (_venues ?? const <MockVenue>[]).where((v) {
+      if (tokens.isEmpty) return true;
+      final words = normalizeVi(
+        '${v.name} ${v.street} ${v.ward} ${v.sport.label}',
+      ).split(split);
+      return tokens.every((t) => words.any((w) => w.startsWith(t)));
+    }).toList();
+    if (_me != null) out.sort((a, b) => _dist(a).compareTo(_dist(b)));
+    return out;
+  }
+
+  MockVenue? _selectedVenue() {
+    for (final v in _venues ?? const <MockVenue>[]) {
+      if (v.id == _selectedId) return v;
+    }
+    return null;
+  }
+
+  double _dist(MockVenue v) {
+    final p = _points[v.id];
+    if (p == null || _me == null) return double.infinity;
+    return Geolocator.distanceBetween(
+      _me!.latitude,
+      _me!.longitude,
+      p.latitude,
+      p.longitude,
+    );
+  }
+
+  String? _distText(MockVenue v) {
+    final d = _dist(v);
+    if (d.isInfinite) return null;
+    return d < 1000 ? '${d.round()} m' : '${(d / 1000).toStringAsFixed(1)} km';
+  }
+
+  // ================= HÀNH ĐỘNG =================
+
+  /// Thu phóng để thấy hết các sân đang hiện (và vị trí của tôi nếu có).
+  void _fitAll() {
+    if (!_mapReady) return;
+    final list = _q.trim().isNotEmpty ? _matches : _all;
+    final pts = <LatLng>[
+      for (final v in list)
+        if (_points[v.id] != null) _points[v.id]!,
+      if (_me != null) _me!,
+    ];
+    if (pts.isEmpty) return;
+    if (pts.length == 1) {
+      _map.move(pts.first, 15);
+      return;
+    }
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: pts,
+        padding: const EdgeInsets.fromLTRB(40, 150, 40, 60),
+        maxZoom: 16,
+      ),
+    );
+  }
 
   void _submit() {
     if (_q.trim().isEmpty) return;
@@ -51,6 +175,10 @@ class _MapScreenState extends State<MapScreen> {
       _showResults = true;
       _selectedId = null;
     });
+    // Đợi khung bản đồ co lại (nhường chỗ danh sách kết quả) rồi mới thu phóng.
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) _fitAll();
+    });
   }
 
   void _pick(MockVenue v) {
@@ -59,6 +187,10 @@ class _MapScreenState extends State<MapScreen> {
       _selectedId = v.id;
       _showResults = false;
     });
+    final p = _points[v.id];
+    if (p != null && _mapReady) {
+      _map.move(p, _map.camera.zoom < 15 ? 15 : _map.camera.zoom);
+    }
   }
 
   void _cancel() {
@@ -70,22 +202,93 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _openVenue(MockVenue v) => Navigator.push(context, MaterialPageRoute(builder: (_) => VenueDetailScreen(venue: v)));
+  void _openVenue(MockVenue v) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => VenueDetailScreen(venue: v)),
+  );
+
+  Future<void> _directions(MockVenue v) async {
+    final p = _points[v.id];
+    final dest = p != null
+        ? '${p.latitude},${p.longitude}'
+        : Uri.encodeComponent('${v.name}, ${v.address}');
+    try {
+      final ok = await launchUrl(
+        Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$dest'),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok && mounted) showAppToast(context, 'Không mở được Google Maps.');
+    } catch (_) {
+      if (mounted) showAppToast(context, 'Không mở được Google Maps.');
+    }
+  }
+
+  Future<void> _myLocation() async {
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted)
+          showAppToast(context, 'Hãy bật định vị (GPS) trên máy rồi thử lại.');
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied)
+        perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied) {
+        if (mounted)
+          showAppToast(context, 'Bạn chưa cho phép app dùng vị trí.');
+        return;
+      }
+      if (perm == LocationPermission.deniedForever) {
+        if (mounted)
+          showAppToast(
+            context,
+            'Quyền vị trí đã bị tắt. Hãy bật lại trong Cài đặt của máy.',
+          );
+        await Geolocator.openAppSettings();
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _me = LatLng(pos.latitude, pos.longitude));
+      if (_mapReady) _map.move(_me!, 15);
+    } catch (_) {
+      if (mounted) showAppToast(context, 'Không lấy được vị trí. Thử lại sau.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  // ================= GIAO DIỆN =================
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    final visible = _showResults ? _matches : MockData.venues.where((v) => !_off.contains(v.sport)).toList();
-    final selected = _selectedId == null ? null : MockData.venueById(_selectedId!);
+    final h = MediaQuery.of(context).size.height;
     final focused = _focus.hasFocus;
+    final selected = _selectedVenue();
+    // Có từ khóa: hiện ghim mọi sân khớp (kể cả môn đang tắt). Không thì theo chip môn.
+    final shown = _q.trim().isNotEmpty ? _matches : _all;
+    if (selected != null && !shown.contains(selected)) shown.add(selected);
 
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            bottom: _showResults ? MediaQuery.of(context).size.height * 0.42 : 0,
-            child: FakeMap(venues: visible, selectedId: _selectedId, onPinTap: _pick),
+            bottom: _showResults ? h * 0.42 : 0,
+            child: _mapView(shown),
           ),
+          if (_venues == null && _error == null)
+            const Center(
+              child: CircularProgressIndicator(color: AppColors.darkGreen),
+            ),
+          if (_error != null)
+            Positioned(left: 16, right: 16, bottom: 24, child: _errorBanner()),
           // ô tìm kiếm + chip môn
           Positioned(
             top: top + 10,
@@ -125,31 +328,167 @@ class _MapScreenState extends State<MapScreen> {
             Positioned(
               right: 16,
               bottom: 20,
-              child: FloatingActionButton(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.darkGreen,
-                onPressed: () => showAppToast(context, 'Đang hiển thị các sân quanh vị trí của bạn'),
-                child: const Icon(Icons.my_location),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FloatingActionButton.small(
+                    heroTag: 'map_fit',
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.darkGreen,
+                    tooltip: 'Xem tất cả sân',
+                    onPressed: _fitAll,
+                    child: const Icon(Icons.zoom_out_map),
+                  ),
+                  const SizedBox(height: 10),
+                  FloatingActionButton(
+                    heroTag: 'map_me',
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.darkGreen,
+                    tooltip: 'Vị trí của tôi',
+                    onPressed: _locating ? null : _myLocation,
+                    child: _locating
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.darkGreen,
+                            ),
+                          )
+                        : const Icon(Icons.my_location),
+                  ),
+                ],
               ),
             ),
-          if (_showResults) Positioned(left: 0, right: 0, bottom: 0, height: MediaQuery.of(context).size.height * 0.42, child: _results()),
+          if (_showResults)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: h * 0.42,
+              child: _results(),
+            ),
           if (selected != null && !focused)
             Positioned(
               left: 12,
               right: 12,
               bottom: 12,
-              child: VenueCard(
+              child: VenuePhotoCard(
                 venue: selected,
                 imageHeight: 100,
                 onTap: () => _openVenue(selected),
                 onClose: () => setState(() => _selectedId = null),
-                footer: SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () => _openVenue(selected), child: const Text('Xem chi tiết'))),
+                footer: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _directions(selected),
+                        icon: const Icon(Icons.directions, size: 18),
+                        label: const Text('Chỉ đường'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => _openVenue(selected),
+                        child: const Text('Xem chi tiết'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
       ),
     );
   }
+
+  Widget _mapView(List<MockVenue> shown) {
+    return FlutterMap(
+      mapController: _map,
+      options: MapOptions(
+        initialCenter: _hcm,
+        initialZoom: 12,
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
+        onMapReady: () {
+          _mapReady = true;
+          _fitAll();
+        },
+        onTap: (_, __) {
+          _focus.unfocus();
+          if (_selectedId != null) setState(() => _selectedId = null);
+        },
+      ),
+      children: [
+        TileLayer(
+          urlTemplate:
+              'https://api.maptiler.com/maps/streets-v2/256/{z}/{x}/{y}@2x.png?key=$mapTilerKey',
+          userAgentPackageName: 'com.example.san_nha',
+        ),
+        MarkerLayer(
+          markers: [
+            for (final v in shown)
+              if (_points[v.id] != null)
+                Marker(
+                  point: _points[v.id]!,
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.topCenter,
+                  child: _pin(v),
+                ),
+            if (_me != null)
+              Marker(point: _me!, width: 22, height: 22, child: _meDot()),
+          ],
+        ),
+        const SimpleAttributionWidget(
+          source: Text('© MapTiler © OpenStreetMap'),
+        ),
+      ],
+    );
+  }
+
+  Widget _pin(MockVenue v) {
+    final sel = v.id == _selectedId;
+    return GestureDetector(
+      onTap: () => _pick(v),
+      child: Icon(
+        Icons.location_on,
+        size: sel ? 46 : 38,
+        color: v.accepting ? v.sport.color : AppColors.muted,
+        shadows: const [Shadow(color: Colors.black45, blurRadius: 5)],
+      ),
+    );
+  }
+
+  Widget _meDot() => Container(
+    decoration: BoxDecoration(
+      color: Colors.blue,
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+    ),
+  );
+
+  Widget _errorBanner() => Material(
+    elevation: 3,
+    borderRadius: BorderRadius.circular(12),
+    color: Colors.white,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      child: Row(
+        children: [
+          const Icon(Icons.wifi_off, size: 20, color: AppColors.muted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(_error!, style: const TextStyle(fontSize: 12.5)),
+          ),
+          TextButton(onPressed: _load, child: const Text('Thử lại')),
+        ],
+      ),
+    ),
+  );
 
   Widget _searchBar(bool focused) {
     final active = focused || _showResults || _q.isNotEmpty;
@@ -163,8 +502,17 @@ class _MapScreenState extends State<MapScreen> {
         child: Row(
           children: [
             active
-                ? IconButton(onPressed: _cancel, icon: const Icon(Icons.arrow_back_ios_new, size: 18))
-                : const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Icon(Icons.location_on_outlined, color: AppColors.darkGreen)),
+                ? IconButton(
+                    onPressed: _cancel,
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                  )
+                : const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Icon(
+                      Icons.location_on_outlined,
+                      color: AppColors.darkGreen,
+                    ),
+                  ),
             Expanded(
               child: TextField(
                 controller: _ctrl,
@@ -186,8 +534,14 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
             _q.isNotEmpty
-                ? IconButton(onPressed: () => setState(_ctrl.clear), icon: const Icon(Icons.close, size: 18))
-                : IconButton(onPressed: _submit, icon: const Icon(Icons.search, size: 18)),
+                ? IconButton(
+                    onPressed: () => setState(_ctrl.clear),
+                    icon: const Icon(Icons.close, size: 18),
+                  )
+                : IconButton(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.search, size: 18),
+                  ),
           ],
         ),
       ),
@@ -199,26 +553,48 @@ class _MapScreenState extends State<MapScreen> {
     if (_q.trim().isEmpty) {
       children.add(_dh('Tìm kiếm gần đây'));
       for (final r in MockData.recentSearches) {
-        children.add(_ditem(Icons.history, r, null, () {
-          _ctrl.text = r;
-          _submit();
-        }));
+        children.add(
+          _ditem(Icons.history, r, null, () {
+            _ctrl.text = r;
+            _submit();
+          }),
+        );
       }
     } else if (MockData.isDistrictQuery(_q)) {
-      children.add(const Padding(
-        padding: EdgeInsets.all(12),
-        child: NoteBox(kind: NoteKind.warn, text: 'TP.HCM không còn cấp quận, huyện từ 01/07/2025. Hãy tìm theo tên sân hoặc tên phường mới, ví dụ “Phường Tây Thạnh”.'),
-      ));
+      children.add(
+        const Padding(
+          padding: EdgeInsets.all(12),
+          child: NoteBox(
+            kind: NoteKind.warn,
+            text: 'TP.HCM không còn cấp quận, huyện từ 01/07/2025. Hãy tìm theo tên sân hoặc tên phường mới, ví dụ “Phường Tây Thạnh”.',
+          ),
+        ),
+      );
     } else {
       final m = _matches;
       if (m.isEmpty) {
-        children.add(EmptyView(message: 'Không tìm thấy sân nào khớp “$_q”. Thử tên sân, tên đường hoặc tên phường mới.'));
+        children.add(
+          EmptyView(
+            message:
+                'Không tìm thấy sân nào khớp “$_q”. Thử tên sân, tên đường hoặc tên phường mới.',
+          ),
+        );
       } else {
         children.add(_dh('Sân'));
         for (final v in m.take(5)) {
-          children.add(_ditem(null, v.name, v.address, () => _pick(v), dot: v.sport.color));
+          children.add(
+            _ditem(null, v.name, v.address, () => _pick(v), dot: v.sport.color),
+          );
         }
-        children.add(_ditem(Icons.search, 'Xem tất cả ${m.length} kết quả', 'Hoặc nhấn Enter', _submit, highlight: true));
+        children.add(
+          _ditem(
+            Icons.search,
+            'Xem tất cả ${m.length} kết quả',
+            'Hoặc nhấn Enter',
+            _submit,
+            highlight: true,
+          ),
+        );
       }
     }
     return Container(
@@ -227,9 +603,19 @@ class _MapScreenState extends State<MapScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(vertical: 6), children: children),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        children: children,
+      ),
     );
   }
 
@@ -244,46 +630,94 @@ class _MapScreenState extends State<MapScreen> {
       child: MockData.isDistrictQuery(_q)
           ? const Padding(
               padding: EdgeInsets.all(16),
-              child: NoteBox(kind: NoteKind.warn, text: 'TP.HCM không còn cấp quận, huyện từ 01/07/2025. Hãy tìm theo tên sân hoặc tên phường mới.'),
+              child: NoteBox(
+                kind: NoteKind.warn,
+                text: 'TP.HCM không còn cấp quận, huyện từ 01/07/2025. Hãy tìm theo tên sân hoặc tên phường mới.',
+              ),
             )
           : m.isEmpty
-              ? EmptyView(message: 'Không tìm thấy sân nào khớp “$_q”. Thử tên sân, tên đường hoặc tên phường mới.')
-              : ListView(
-                  padding: const EdgeInsets.only(top: 8, bottom: 8),
-                  children: [
-                    _dh('${m.length} kết quả cho “$_q”'),
-                    for (final v in m)
-                      _ditem(null, v.name, '${v.address}\nTừ ${formatMoney(v.priceWeekday)}/giờ · ${v.openTime} – ${v.closeTime}', () => _pick(v),
-                          dot: v.sport.color, chevron: true),
-                  ],
-                ),
+          ? EmptyView(
+              message:
+                  'Không tìm thấy sân nào khớp “$_q”. Thử tên sân, tên đường hoặc tên phường mới.',
+            )
+          : ListView(
+              padding: const EdgeInsets.only(top: 8, bottom: 8),
+              children: [
+                _dh('${m.length} kết quả cho “$_q”'),
+                for (final v in m)
+                  _ditem(
+                    null,
+                    v.name,
+                    '${v.address}\n'
+                    '${_distText(v) == null ? '' : '${_distText(v)} · '}'
+                    'Từ ${formatMoney(v.priceWeekday)}/giờ · ${v.openTime} – ${v.closeTime}'
+                    '${_points[v.id] == null ? ' · chưa có vị trí trên bản đồ' : ''}',
+                    () => _pick(v),
+                    dot: v.sport.color,
+                    chevron: true,
+                  ),
+              ],
+            ),
     );
   }
 
   Widget _dh(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        child: Text(t, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Text(
+      t,
+      style: const TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        color: AppColors.muted,
+      ),
+    ),
+  );
 
-  Widget _ditem(IconData? icon, String title, String? sub, VoidCallback onTap, {Color? dot, bool highlight = false, bool chevron = false}) {
+  Widget _ditem(
+    IconData? icon,
+    String title,
+    String? sub,
+    VoidCallback onTap, {
+    Color? dot,
+    bool highlight = false,
+    bool chevron = false,
+  }) {
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            if (dot != null) SportDot(color: dot, size: 12) else Icon(icon, size: 18, color: AppColors.muted),
+            if (dot != null)
+              SportDot(color: dot, size: 12)
+            else
+              Icon(icon, size: 18, color: AppColors.muted),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: highlight ? AppColors.darkGreen : AppColors.text)),
-                  if (sub != null) Text(sub, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: highlight ? AppColors.darkGreen : AppColors.text,
+                    ),
+                  ),
+                  if (sub != null)
+                    Text(
+                      sub,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
                 ],
               ),
             ),
-            if (chevron) const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+            if (chevron)
+              const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
           ],
         ),
       ),
