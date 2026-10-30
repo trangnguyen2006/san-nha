@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../../core/app_routes.dart';
 import '../../core/theme.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/app_dialogs.dart';
 import '../../widgets/auth_scaffold.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/form_widgets.dart';
 import 'session.dart';
 
-/// Module A (Trinh) – Đăng ký (không có OTP). Đăng ký xong vào app luôn.
+/// Module A (Trinh) – Đăng ký (không có OTP).
+/// Đăng ký xong KHÔNG tự đăng nhập: chuyển thẳng sang màn Đăng nhập.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -63,9 +63,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       // Tạo tài khoản Firebase + tạo hồ sơ trên server (lỗi thì tự xóa tài khoản vừa tạo)
       await AuthService().register(name: name, phone: phone, email: email, password: _pass.text);
-      try {
-        await Session.load();
-      } catch (_) {}
+      // Firebase tự đăng nhập khi tạo tài khoản -> đăng xuất ngay để khách tự đăng nhập lại
+      await AuthService().signOut();
+      Session.clear();
     } catch (e) {
       if (!mounted) return;
       final msg = AuthService.messageFor(e);
@@ -83,8 +83,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
-    showAppToast(context, 'Đăng ký thành công');
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.userShell, (_) => false);
+    // Thay màn Đăng ký bằng màn Đăng nhập (bấm quay lại không về lại form đăng ký)
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 
   @override
