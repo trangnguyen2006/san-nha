@@ -64,5 +64,5 @@ List<MockTournament> syncMockTournaments(List<Tournament> list) {
     }
     result.add(m);
   }
-  return result;
+  MockData.notifyAdmin(); return result;
 }
