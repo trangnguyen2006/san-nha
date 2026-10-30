@@ -7,10 +7,12 @@ import '../../widgets/app_dialogs.dart';
 import '../../widgets/auth_scaffold.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import 'saved_login.dart';
 import 'session.dart';
 
 /// Module A (Trinh) – Đăng nhập khách (email hoặc số điện thoại).
 /// Tài khoản admin không được đăng nhập ở đây, phải qua trang quản trị.
+/// Có ô "Lưu phiên đăng nhập": lần sau tự điền sẵn tài khoản + mật khẩu.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.popOnSuccess = false});
 
@@ -24,8 +26,26 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _id = TextEditingController();
   final _pass = TextEditingController();
+  bool _remember = false;
   bool _loading = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  /// Có tài khoản đã lưu thì điền sẵn và tick sẵn ô "Lưu phiên đăng nhập"
+  Future<void> _loadSaved() async {
+    final saved = await SavedLogin.read(SavedLogin.customer);
+    if (saved == null || !mounted) return;
+    setState(() {
+      _id.text = saved.id;
+      _pass.text = saved.password;
+      _remember = true;
+    });
+  }
 
   @override
   void dispose() {
@@ -66,6 +86,14 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
+
+    // Đăng nhập thành công: lưu hoặc xóa tài khoản đã nhớ theo ô tick
+    if (_remember) {
+      await SavedLogin.save(SavedLogin.customer, id, _pass.text);
+    } else {
+      await SavedLogin.clear(SavedLogin.customer);
+    }
+
     if (!mounted) return;
     setState(() => _loading = false);
     showAppToast(context, 'Đăng nhập thành công');
@@ -91,6 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
         AppTextField(label: 'Mật khẩu', hint: 'Nhập mật khẩu', controller: _pass, prefixIcon: Icons.lock_outline, obscure: true, errorText: _error),
         Row(
           children: [
+            Checkbox(value: _remember, activeColor: AppColors.darkGreen, onChanged: (v) => setState(() => _remember = v ?? false)),
+            const Text('Lưu phiên đăng nhập', style: TextStyle(fontSize: 12)),
             const Spacer(),
             TextButton(onPressed: () => Navigator.pushNamed(context, AppRoutes.forgotPassword), child: const Text('Quên mật khẩu?')),
           ],
