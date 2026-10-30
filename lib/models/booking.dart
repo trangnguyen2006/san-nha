@@ -17,7 +17,7 @@ class Booking {
   // Có khi đối soát sao kê khớp tiền
   final int? paidAmount; // số tiền đã nhận
   final String? paymentRef; // mã giao dịch trên sao kê
-  final DateTime? paidAt; // lúc ghi nhận đã nhận tiền
+  final DateTime? paidAt; final DateTime? decidedAt; // lúc ghi nhận đã nhận tiền
 
   // Chỉ có ở đơn đặt sân
   final String? venueId;
@@ -50,7 +50,7 @@ class Booking {
     required this.createdAt,
     this.paidAmount,
     this.paymentRef,
-    this.paidAt,
+    this.paidAt, this.decidedAt,
     this.venueId,
     this.venueName,
     this.court,
@@ -114,7 +114,7 @@ class Booking {
     createdAt: _date(d['createdAt']),
     paidAmount: (d['paidAmount'] as num?)?.toInt(),
     paymentRef: d['paymentRef'],
-    paidAt: _date(d['paidAt']),
+    paidAt: _date(d['paidAt']), decidedAt: _date(d['decidedAt']),
     venueId: d['venueId'],
     venueName: d['venueName'],
     court: (d['court'] as num?)?.toInt(),

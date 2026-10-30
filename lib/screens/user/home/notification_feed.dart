@@ -117,7 +117,7 @@ class NotificationFeed {
     final n = MockNotification(
       title: title,
       body: '$detail · Mã ${b.code}',
-      time: b.paidAt ?? b.createdAt ?? DateTime.now(),
+      time: b.decidedAt ?? b.paidAt ?? b.createdAt ?? DateTime.now(),
       orderCode: b.code,
     );
     n.read = _readKeys.contains(_key(n));
