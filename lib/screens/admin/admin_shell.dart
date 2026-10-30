@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../mock/mock_data.dart';
 import 'admin_account_screen.dart';
-import 'admin_home_screen.dart';
-import 'admin_orders_screen.dart';
+import 'home/admin_home_screen.dart';
+import 'orders/admin_orders_screen.dart';
 import 'admin_tournaments_screen.dart';
 import 'admin_venues_screen.dart';
 
