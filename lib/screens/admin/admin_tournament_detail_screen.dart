@@ -13,7 +13,7 @@ import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
 import '../user/tournament/tournament_adapter.dart';
 import '../user/tournament/tournament_detail_screen.dart';
-import 'admin_orders_screen.dart';
+import 'orders/admin_orders_screen.dart';
 
 /// Module D (Trang) – Chi tiết giải (admin): tải lại giải và số đơn đăng ký thật.
 class AdminTournamentDetailScreen extends StatefulWidget {
@@ -139,7 +139,7 @@ class _AdminTournamentDetailScreenState
             context,
             MaterialPageRoute(
               builder: (_) =>
-                  AdminOrdersScreen(tournamentId: t.id, showBack: true),
+                  AdminOrdersScreen(tournamentId: t.id, initialType: 'tournament', showBack: true),
             ),
           ).then((_) => _load()),
           child: Text(
