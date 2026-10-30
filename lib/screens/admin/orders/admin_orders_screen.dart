@@ -40,7 +40,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   late String? _tourId = widget.tournamentId;
   late String? _venueId = widget.venueId;
 
-  late Future<List<Booking>> _future = BookingService().getAll();
+  late Future<List<Booking>> _future = BookingService().getAll().then(trackPending);
 
   // 'unpaid' = đơn chuyển khoản chưa nhận đủ tiền
   // 'cancelled' = gồm cả từ chối khi đang chờ và hủy sau khi đã duyệt
@@ -60,7 +60,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   }
 
   Future<void> _reload() async {
-    final f = BookingService().getAll();
+    final f = BookingService().getAll().then(trackPending);
     setState(() => _future = f);
     try {
       await f;
