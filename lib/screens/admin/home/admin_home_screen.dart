@@ -49,7 +49,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   static Future<_HomeData> _fetch() async {
-    final bookings = BookingService().getAll();
+    final bookings = BookingService().getAll().then(trackPending);
     // Môn và tên admin chỉ để hiển thị: lỗi thì bỏ qua, không chặn cả màn
     final sports = SportLookup.load().catchError((_) => SportLookup.empty);
     final me = UserService().getMe().then((u) => u?.name ?? 'Admin', onError: (_) => 'Admin');

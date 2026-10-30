@@ -14,6 +14,15 @@ import '../../../widgets/app_dialogs.dart';
 
 final ValueNotifier<int> adminBookingsRevision = ValueNotifier<int>(0);
 
+/// Số đơn đang chờ duyệt (số đỏ trên tab Đơn đặt của AdminShell).
+final ValueNotifier<int> adminPendingCount = ValueNotifier<int>(0);
+
+/// Gọi sau mỗi lần tải danh sách đơn để cập nhật [adminPendingCount].
+List<Booking> trackPending(List<Booking> all) {
+  adminPendingCount.value = all.where((b) => b.isPending).length;
+  return all;
+}
+
 final _service = BookingService();
 
 Future<Booking?> _run(BuildContext context, Future<Booking> Function() call, String done) async {

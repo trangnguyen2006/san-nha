@@ -10,7 +10,6 @@ import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
 import '../reconcile/admin_reconcile_screen.dart';
 import '../widgets/admin_booking_card.dart';
-import '../widgets/admin_booking_labels.dart';
 import '../widgets/booking_actions.dart';
 
 /// Module D (Công) – Đơn đặt: tab Sân / Giải đấu, lọc trạng thái, lọc theo giải / sân.
@@ -24,7 +23,7 @@ class AdminOrdersScreen extends StatefulWidget {
     this.showBack = false,
   });
 
-  final String? initialStatus; // null = Tất cả · pending | unpaid | approved | cancelled
+  final String? initialStatus; // null = Tất cả · pending | approved | cancelled
   final String initialType; // court | tournament
   final String? tournamentId; // lọc theo 1 giải
   final String? venueId; // lọc theo 1 sân
@@ -40,12 +39,12 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   late String? _tourId = widget.tournamentId;
   late String? _venueId = widget.venueId;
 
-  late Future<List<Booking>> _future = BookingService().getAll();
+  late Future<List<Booking>> _future = BookingService().getAll().then(trackPending);
 
-  // 'unpaid' = đơn chuyển khoản chưa nhận đủ tiền
+  // Đơn chờ duyệt tự phân biệt bằng nhãn tiền (Chưa nhận tiền / Lệch số tiền) trên thẻ.
   // 'cancelled' = gồm cả từ chối khi đang chờ và hủy sau khi đã duyệt
-  static const _statusList = <String?>[null, 'pending', 'unpaid', 'approved', 'cancelled'];
-  static const _statusLabel = ['Tất cả', 'Chờ duyệt', 'Chưa nhận tiền', 'Đã duyệt', 'Đã hủy'];
+  static const _statusList = <String?>[null, 'pending', 'approved', 'cancelled'];
+  static const _statusLabel = ['Tất cả', 'Chờ duyệt', 'Đã duyệt', 'Đã hủy'];
 
   @override
   void initState() {
@@ -60,18 +59,14 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   }
 
   Future<void> _reload() async {
-    final f = BookingService().getAll();
+    final f = BookingService().getAll().then(trackPending);
     setState(() => _future = f);
     try {
       await f;
     } catch (_) {} // lỗi đã hiện bằng ErrorView
   }
 
-  static bool _match(Booking b, String? status) => switch (status) {
-        null => true,
-        'unpaid' => isUnpaidTransfer(b),
-        _ => b.status == status,
-      };
+  static bool _match(Booking b, String? status) => status == null || b.status == status;
 
   @override
   Widget build(BuildContext context) {
