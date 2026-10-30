@@ -4,22 +4,27 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
+import '../../../models/booking.dart';
+import '../../../widgets/cards.dart';
 import '../../../widgets/fake_qr.dart';
 import '../../../widgets/headers.dart';
-import 'payment_screen.dart';
+import 'payment_success_screen.dart';
 
-/// Module C (Bảo) – Mã QR chuyển khoản, đếm ngược 10 phút.
+/// Thời gian giữ mã QR.
+const qrHoldSeconds = 5 * 60;
+
+/// Module C (Bảo) – Mã QR chuyển khoản cho đơn vừa tạo, đếm ngược 5 phút.
+/// Nội dung chuyển khoản là mã đơn (SNxxxxxxx) để admin đối soát sao kê.
 class QrPaymentScreen extends StatefulWidget {
-  const QrPaymentScreen({super.key, required this.order});
-  final MockOrder order;
+  const QrPaymentScreen({super.key, required this.booking});
+  final Booking booking;
 
   @override
   State<QrPaymentScreen> createState() => _QrPaymentScreenState();
 }
 
 class _QrPaymentScreenState extends State<QrPaymentScreen> {
-  int _left = 600;
+  int _left = qrHoldSeconds;
   Timer? _timer;
 
   @override
@@ -38,44 +43,63 @@ class _QrPaymentScreenState extends State<QrPaymentScreen> {
     super.dispose();
   }
 
+  void _done() => Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => PaymentSuccessScreen(booking: widget.booking)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final o = widget.order;
+    final b = widget.booking;
+    final title = (b.isCourt ? b.venueName : b.tournamentName) ?? '';
+    final expired = _left == 0;
     return Scaffold(
       appBar: const SubPageAppBar(title: 'Quét mã để thanh toán'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
         children: [
           const Text('Số tiền cần thanh toán', textAlign: TextAlign.center, style: AppStyles.muted),
-          Text(formatMoney(o.total), textAlign: TextAlign.center, style: AppStyles.price.copyWith(fontSize: 26)),
+          Text(formatMoney(b.total), textAlign: TextAlign.center, style: AppStyles.price.copyWith(fontSize: 26)),
           const SizedBox(height: 14),
           Center(
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(16)),
-              child: FakeQr(seed: o.code),
+            child: Opacity(
+              opacity: expired ? 0.25 : 1,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(16)),
+                child: FakeQr(seed: b.code),
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          Text('SÂN NHÀ · ${o.title}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('SÂN NHÀ · $title', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text.rich(
             TextSpan(style: AppStyles.muted, children: [
               const TextSpan(text: 'Nội dung chuyển khoản: '),
-              TextSpan(text: o.code, style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w700)),
+              TextSpan(text: b.code, style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w700)),
             ]),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(style: AppStyles.muted, children: [
-              const TextSpan(text: 'Mã hết hạn sau '),
-              TextSpan(text: '${_left ~/ 60}:${two(_left % 60)}', style: AppStyles.price),
-            ]),
-            textAlign: TextAlign.center,
-          ),
+          if (!expired)
+            Text.rich(
+              TextSpan(style: AppStyles.muted, children: [
+                const TextSpan(text: 'Mã hết hạn sau '),
+                TextSpan(text: '${_left ~/ 60}:${two(_left % 60)}', style: AppStyles.price),
+              ]),
+              textAlign: TextAlign.center,
+            )
+          else ...[
+            const SizedBox(height: 8),
+            NoteBox(
+              kind: NoteKind.warn,
+              text: 'Mã QR đã hết hạn. Nếu bạn đã chuyển khoản với nội dung ${b.code}, '
+                  'chủ sân sẽ đối soát và duyệt đơn. Xem trạng thái trong Hoạt động của tôi.',
+            ),
+          ],
           const SizedBox(height: 20),
-          ElevatedButton(onPressed: _left == 0 ? null : () => submitOrder(context, o), child: const Text('Tôi đã thanh toán')),
+          ElevatedButton(onPressed: _done, child: Text(expired ? 'Xem đơn của tôi' : 'Tôi đã thanh toán')),
         ],
       ),
     );

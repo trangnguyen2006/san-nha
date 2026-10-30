@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
 import '../../../services/api_client.dart';
 import '../../../widgets/cards.dart';
 import '../../../widgets/form_widgets.dart';
@@ -117,14 +116,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return InkWell(
           onTap: () {
             setState(() => NotificationFeed.markRead(n));
-            // Biên lai (màn của Bảo) còn dùng đơn mock: chỉ mở khi tìm thấy đơn.
-            final order = n.orderCode == null
-                ? null
-                : MockData.myOrderByCode(n.orderCode!);
-            if (order != null) {
+            final code = n.orderCode;
+            if (code != null) {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => ReceiptScreen(order: order)),
+                MaterialPageRoute(builder: (_) => ReceiptScreen.byCode(code: code)),
               );
             }
           },
