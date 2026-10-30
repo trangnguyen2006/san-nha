@@ -130,7 +130,7 @@ router.post(
               paidAt: FieldValue.serverTimestamp(),
               // Khớp đúng tiền thì tự duyệt đơn đang chờ; lệch tiền vẫn duyệt tay
               ...(result === "matched" && b.data.status === "pending"
-                ? { status: "approved" }
+                ? { status: "approved", decidedAt: FieldValue.serverTimestamp() }
                 : {}),
             },
           ]);
