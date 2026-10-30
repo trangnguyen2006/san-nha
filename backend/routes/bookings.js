@@ -35,7 +35,7 @@ function toJson(doc) {
     ...d,
     statusLabel: STATUS_LABEL[d.status],
     createdAt: iso(d.createdAt),
-    paidAt: iso(d.paidAt),
+    paidAt: iso(d.paidAt), decidedAt: iso(d.decidedAt),
   };
 }
 const newestFirst = (a, b) =>
@@ -276,7 +276,7 @@ function transition(id, action) {
     if (action === "approve") {
       if (b.status !== "pending")
         throw new HttpError(409, "Chỉ duyệt được đơn đang chờ.");
-      tx.update(ref, { status: "approved" });
+      tx.update(ref, { status: "approved", decidedAt: FieldValue.serverTimestamp() });
       return;
     }
 
@@ -291,7 +291,7 @@ function transition(id, action) {
     }
     tx.update(ref, {
       status: "cancelled",
-      cancelType: action === "reject" ? "rejected" : "cancelled",
+      cancelType: action === "reject" ? "rejected" : "cancelled", decidedAt: FieldValue.serverTimestamp(),
     });
     // Mở lại khung giờ
     (b.lockIds || []).forEach((lid) => tx.delete(locks.doc(lid)));
@@ -326,7 +326,7 @@ router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
         paymentStatus: "received",
         paidAmount: b.total,
         paidAt: FieldValue.serverTimestamp(),
-        ...(b.status === "pending" ? { status: "approved" } : {}),
+        ...(b.status === "pending" ? { status: "approved", decidedAt: FieldValue.serverTimestamp() } : {}),
       });
     });
     res.json(toJson(await ref.get()));
