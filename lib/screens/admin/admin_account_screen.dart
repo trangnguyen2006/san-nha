@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../user/tournament/tournament_adapter.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/formatters.dart';
@@ -69,7 +70,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                   MenuTile(
                       icon: Icons.emoji_events_outlined,
                       title: 'Giải đấu đang quản lý',
-                      subtitle: '${MockData.tournaments.length} giải đấu',
+                      subtitle: '${MockData.tournaments.where((t) => tournamentStatusById.containsKey(t.id)).length} giải đấu',
                       onTap: () => _open(const AdminTournamentsScreen(showBack: true))),
                 ]),
                 const SizedBox(height: 16),
