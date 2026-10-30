@@ -16,7 +16,7 @@ import '../../widgets/headers.dart';
 import '../../widgets/state_views.dart';
 import '../user/tournament/tournament_adapter.dart';
 import '../user/tournament/tournament_list_screen.dart';
-import 'admin_orders_screen.dart';
+import 'orders/admin_orders_screen.dart';
 import 'admin_tournament_detail_screen.dart';
 import 'admin_tournament_form_screen.dart';
 
@@ -183,7 +183,7 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
                       : OutlinedButton(
                           onPressed: () => _open(
                             AdminOrdersScreen(
-                              tournamentId: t.id,
+                              tournamentId: t.id, initialType: 'tournament', initialStatus: 'pending',
                               showBack: true,
                             ),
                           ),
