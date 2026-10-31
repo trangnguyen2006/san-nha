@@ -42,6 +42,32 @@ class ImportResult {
   int get mismatch => summary['mismatch'] ?? 0;
 }
 
+/// Giao dịch SePay tiền vào mà không gắn được đơn (cần hoàn tiền cho khách).
+class SepayTransaction {
+  final String id;
+  final String? code; // mã đơn tìm được trong nội dung (null = không có mã)
+  final int amount;
+  final String content; // nội dung chuyển khoản (giao dịch cũ có thể trống)
+  final String gateway; // ngân hàng
+  final String ref; // mã tham chiếu ngân hàng
+  final String transactionDate;
+  final String? bookingId; // đơn có mã này (null nếu không có đơn)
+  final String result; // no_code | not_found | cancelled | duplicate | not_transfer
+  final String resultLabel;
+
+  SepayTransaction.fromJson(Map<String, dynamic> d)
+      : id = d['id'] ?? '',
+        code = d['code'],
+        amount = (d['amount'] as num?)?.toInt() ?? 0,
+        content = d['content'] ?? '',
+        gateway = d['gateway'] ?? '',
+        ref = d['ref'] ?? '',
+        transactionDate = d['transactionDate'] ?? '',
+        bookingId = d['bookingId'],
+        result = d['result'] ?? '',
+        resultLabel = d['resultLabel'] ?? '';
+}
+
 /// Tài khoản nhận tiền chuyển khoản (SePay theo dõi tài khoản này).
 class BankInfo {
   final String bank; // tên viết tắt theo VietQR, vd MBBank
@@ -76,4 +102,10 @@ class PaymentService {
           {required List<int> bytes, required String filename}) async =>
       ImportResult.fromJson(asMap(await _api.upload('/payments/import',
           bytes: bytes, filename: filename)));
+
+  /// Tiền vào qua SePay mà không gắn được đơn nào, mới nhất trước (admin).
+  Future<List<SepayTransaction>> getSepayUnmatched() async =>
+      asList(await _api.get('/payments/sepay-unmatched', auth: true))
+          .map(SepayTransaction.fromJson)
+          .toList();
 }

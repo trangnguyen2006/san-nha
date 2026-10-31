@@ -268,6 +268,7 @@ router.post("/sepay-webhook", async (req, res, next) => {
       tx.create(evRef, {
         code,
         amount: t.transferAmount,
+        content: t.content || "", // không có mã thì admin đọc nội dung để đoán khách
         gateway: t.gateway || "",
         ref: t.referenceCode || "",
         transactionDate: t.transactionDate || "",
@@ -283,6 +284,42 @@ router.post("/sepay-webhook", async (req, res, next) => {
     next(e);
   }
 });
+
+/** Tiền vào mà không gắn được đơn nào: admin cần liên hệ khách để hoàn tiền. */
+const UNMATCHED = ["no_code", "not_found", "cancelled", "duplicate", "not_transfer"];
+
+// GET /payments/sepay-unmatched: giao dịch SePay không gắn được đơn, mới nhất trước.
+router.get(
+  "/sepay-unmatched",
+  requireUser,
+  requireAdmin,
+  async (req, res, next) => {
+    try {
+      // Chỉ lọc một trường nên không cần tạo index; sắp xếp ngay trong code
+      const snap = await sepayEvents.where("result", "in", UNMATCHED).get();
+      const list = snap.docs.map((d) => {
+        const t = d.data();
+        return {
+          id: d.id,
+          code: t.code || null,
+          amount: t.amount,
+          content: t.content || "",
+          gateway: t.gateway || "",
+          ref: t.ref || "",
+          transactionDate: t.transactionDate || "",
+          bookingId: t.bookingId || null,
+          result: t.result,
+          resultLabel: RESULT_LABEL[t.result],
+          createdAt: t.createdAt ? t.createdAt.toDate().toISOString() : null,
+        };
+      });
+      list.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      res.json(list);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
 
 // GET /payments/bank-info: tài khoản nhận tiền để app tạo mã VietQR.
 router.get("/bank-info", requireUser, (req, res, next) => {
