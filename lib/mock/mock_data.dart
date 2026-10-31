@@ -337,8 +337,6 @@ class MockData {
     ['Đăng ký giải xong có huỷ được không?', 'Gọi số điện thoại của sân tổ chức giải kèm mã đăng ký. App hiện chưa hỗ trợ hoàn lệ phí trực tuyến.'],
   ];
 
-  static final List<String> recentSearches = ['CLB Cầu Lông Trường Chinh 909', 'Phường Tây Thạnh', 'Pickleball'];
-
   // ---------------- đơn + thông báo RIÊNG của từng khách
   static final Map<MockUser, List<MockOrder>> _ordersOf = {};
   static final Map<MockUser, List<MockNotification>> _notificationsOf = {};

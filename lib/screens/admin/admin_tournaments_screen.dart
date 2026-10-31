@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-import '../../mock/mock_data.dart';
+import '../../mock/mock_data.dart' show Sport, SportInfo, TourState;
 import '../../models/tournament.dart';
 import '../../models/venue.dart';
 import '../../services/api_client.dart';
 import '../../services/booking_service.dart';
 import '../../services/tournament_service.dart';
-import '../../services/venue_service.dart';
 import '../../widgets/app_dialogs.dart';
-import '../../widgets/cards.dart';
 import '../../widgets/filter_chips.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
@@ -33,7 +31,10 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
   Sport? _sport;
 
   /// null = đang tải lần đầu
-  List<MockTournament>? _list;
+  List<Tournament>? _list;
+
+  /// Sân tổ chức theo id.
+  Map<String, Venue> _venues = {};
 
   /// Số đơn đăng ký đang chờ duyệt của từng giải.
   Map<String, int> _pending = {};
@@ -46,17 +47,15 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
   }
 
   Future<void> _load() async {
+    final venuesFuture = loadVenueMap().catchError((_) => _venues);
     try {
-      final r = await Future.wait([
-        TournamentService().getAll(),
-        VenueService().getAll(),
-      ]);
-      syncMockVenues(r[1] as List<Venue>);
-      final list = syncMockTournaments(r[0] as List<Tournament>);
+      final list = await TournamentService().getAll();
+      final venues = await venuesFuture;
       final pending = await _loadPending();
       if (!mounted) return;
       setState(() {
         _list = list;
+        _venues = venues;
         _pending = pending;
         _error = null;
       });
@@ -104,8 +103,8 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = _list ?? const <MockTournament>[];
-    final list = all.where((t) => _sport == null || t.sport == _sport).toList()
+    final all = _list ?? const <Tournament>[];
+    final list = all.where((t) => _sport == null || sportOf(t) == _sport).toList()
       ..sort((a, b) {
         final p =
             (tourStateOf(a) == TourState.past ? 1 : 0) -
@@ -129,7 +128,7 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
           SportFilterChips(
             selected: _sport,
             onChanged: (s) => setState(() => _sport = s),
-            counts: (s) => all.where((t) => s == null || t.sport == s).length,
+            counts: (s) => all.where((t) => s == null || sportOf(t) == s).length,
           ),
           Expanded(child: _body(list)),
         ],
@@ -137,7 +136,7 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
     );
   }
 
-  Widget _body(List<MockTournament> list) {
+  Widget _body(List<Tournament> list) {
     if (_list == null && _error == null) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.darkGreen),
@@ -174,10 +173,13 @@ class _AdminTournamentsScreenState extends State<AdminTournamentsScreen> {
               itemBuilder: (_, i) {
                 final t = list[i];
                 final pending = _pending[t.id] ?? 0;
+                final v = _venues[t.venueId];
                 return TournamentCard(
                   tournament: t,
-                  onTap: () =>
-                      _open(AdminTournamentDetailScreen(tournament: t)),
+                  venue: v,
+                  onTap: () => _open(
+                    AdminTournamentDetailScreen(tournament: t, venue: v),
+                  ),
                   footerTrailing: pending == 0
                       ? const SizedBox.shrink()
                       : OutlinedButton(

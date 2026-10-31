@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../models/app_user.dart';
 import 'api_client.dart';
 import 'user_service.dart';
 
@@ -34,9 +35,31 @@ class AuthService {
     );
     try {
       await UserService().createMe(name: name.trim(), phone: phone.trim());
-    } catch (e) {
-      await cred.user?.delete();
+    } on ApiException catch (e) {
+      // Mất mạng / hết giờ chờ: có thể server đã tạo hồ sơ rồi -> hỏi lại trước khi xóa.
+      if (e.status == 0 && await _hasProfile()) return;
+      await _deleteQuietly(cred.user);
       rethrow;
+    } catch (_) {
+      await _deleteQuietly(cred.user);
+      rethrow;
+    }
+  }
+
+  Future<bool> _hasProfile() async {
+    try {
+      return await UserService().getMe() != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Xóa tài khoản vừa tạo; lỗi khi xóa thì bỏ qua để giữ nguyên lỗi gốc.
+  Future<void> _deleteQuietly(User? user) async {
+    try {
+      await user?.delete();
+    } catch (_) {
+      await _auth.signOut();
     }
   }
 
@@ -49,7 +72,14 @@ class AuthService {
   /// Đăng nhập màn admin: không phải admin thì đăng xuất và báo lỗi.
   Future<void> signInAdmin(String emailOrPhone, String password) async {
     await signIn(emailOrPhone, password);
-    final me = await UserService().getMe();
+    final AppUser? me;
+    try {
+      me = await UserService().getMe();
+    } catch (_) {
+      // Chưa xác nhận được là admin -> không để đăng nhập dở dang
+      await _auth.signOut();
+      rethrow;
+    }
     if (me == null || !me.isAdmin) {
       await _auth.signOut();
       throw FirebaseAuthException(code: 'not-admin');

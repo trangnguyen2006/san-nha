@@ -7,7 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/api_config.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
+import '../../../mock/mock_data.dart' show Sport, SportInfo;
+import '../../../models/venue.dart';
 import '../../../services/api_client.dart';
 import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
@@ -18,6 +19,7 @@ import '../../../widgets/state_views.dart';
 import '../venue/venue_adapter.dart';
 import '../venue/venue_detail_screen.dart';
 import '../venue/venue_photo_card.dart';
+import 'recent_searches.dart';
 
 /// Module B (Trang) – Bản đồ thật (OpenStreetMap): sân thật từ API, lọc môn,
 /// tìm theo tên sân / đường / phường mới, vị trí của tôi, chỉ đường Google Maps.
@@ -39,7 +41,7 @@ class _MapScreenState extends State<MapScreen> {
   String? _selectedId;
 
   /// null = đang tải lần đầu
-  List<MockVenue>? _venues;
+  List<Venue>? _venues;
 
   /// Tọa độ thật của từng sân (sân thiếu lat/lng thì không có ở đây).
   final Map<String, LatLng> _points = {};
@@ -53,6 +55,9 @@ class _MapScreenState extends State<MapScreen> {
     super.initState();
     _focus.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    RecentSearches.load().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -72,10 +77,11 @@ class _MapScreenState extends State<MapScreen> {
       if (!mounted) return;
       _points.clear();
       for (final v in list) {
-        if (v.lat != null && v.lng != null)
+        if (v.lat != null && v.lng != null) {
           _points[v.id] = LatLng(v.lat!, v.lng!);
+        }
       }
-      setState(() => _venues = list.map(toMockVenue).toList());
+      setState(() => _venues = list);
       _fitAll();
     } catch (e) {
       if (!mounted) return;
@@ -93,12 +99,12 @@ class _MapScreenState extends State<MapScreen> {
   String get _q => _ctrl.text;
 
   /// Sân sau khi lọc môn.
-  List<MockVenue> get _all => (_venues ?? const <MockVenue>[])
-      .where((v) => !_off.contains(v.sport))
+  List<Venue> get _all => (_venues ?? const <Venue>[])
+      .where((v) => !_off.contains(v.uiSport))
       .toList();
 
   /// Sân khớp từ khóa (tìm không dấu), có vị trí của tôi thì xếp gần trước.
-  List<MockVenue> get _matches {
+  List<Venue> get _matches {
     const stop = {'tp', 'hcm', 'tphcm', 'ho', 'chi', 'minh'};
     final split = RegExp(r'[\s,./\-]+');
     final tokens = normalizeVi(_q)
@@ -106,10 +112,10 @@ class _MapScreenState extends State<MapScreen> {
         .where((t) => t.isNotEmpty && !stop.contains(t))
         .toList();
     // Tìm trên TẤT CẢ môn (chip môn chỉ ẩn/hiện ghim trên bản đồ).
-    final out = (_venues ?? const <MockVenue>[]).where((v) {
+    final out = (_venues ?? const <Venue>[]).where((v) {
       if (tokens.isEmpty) return true;
       final words = normalizeVi(
-        '${v.name} ${v.street} ${v.ward} ${v.sport.label}',
+        '${v.name} ${v.street} ${v.ward} ${v.uiSport.label}',
       ).split(split);
       return tokens.every((t) => words.any((w) => w.startsWith(t)));
     }).toList();
@@ -117,14 +123,14 @@ class _MapScreenState extends State<MapScreen> {
     return out;
   }
 
-  MockVenue? _selectedVenue() {
-    for (final v in _venues ?? const <MockVenue>[]) {
+  Venue? _selectedVenue() {
+    for (final v in _venues ?? const <Venue>[]) {
       if (v.id == _selectedId) return v;
     }
     return null;
   }
 
-  double _dist(MockVenue v) {
+  double _dist(Venue v) {
     final p = _points[v.id];
     if (p == null || _me == null) return double.infinity;
     return Geolocator.distanceBetween(
@@ -135,7 +141,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  String? _distText(MockVenue v) {
+  String? _distText(Venue v) {
     final d = _dist(v);
     if (d.isInfinite) return null;
     return d < 1000 ? '${d.round()} m' : '${(d / 1000).toStringAsFixed(1)} km';
@@ -150,7 +156,7 @@ class _MapScreenState extends State<MapScreen> {
     final pts = <LatLng>[
       for (final v in list)
         if (_points[v.id] != null) _points[v.id]!,
-      if (_me != null) _me!,
+      ?_me,
     ];
     if (pts.isEmpty) return;
     if (pts.length == 1) {
@@ -168,8 +174,7 @@ class _MapScreenState extends State<MapScreen> {
 
   void _submit() {
     if (_q.trim().isEmpty) return;
-    MockData.recentSearches.remove(_q.trim());
-    MockData.recentSearches.insert(0, _q.trim());
+    RecentSearches.add(_q.trim());
     _focus.unfocus();
     setState(() {
       _showResults = true;
@@ -181,7 +186,7 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _pick(MockVenue v) {
+  void _pick(Venue v) {
     _focus.unfocus();
     setState(() {
       _selectedId = v.id;
@@ -202,12 +207,12 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _openVenue(MockVenue v) => Navigator.push(
+  void _openVenue(Venue v) => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => VenueDetailScreen(venue: v)),
   );
 
-  Future<void> _directions(MockVenue v) async {
+  Future<void> _directions(Venue v) async {
     final p = _points[v.id];
     final dest = p != null
         ? '${p.latitude},${p.longitude}'
@@ -227,24 +232,28 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        if (mounted)
+        if (mounted) {
           showAppToast(context, 'Hãy bật định vị (GPS) trên máy rồi thử lại.');
+        }
         return;
       }
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied)
-        perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied) {
-        if (mounted)
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied) {
+        if (mounted) {
           showAppToast(context, 'Bạn chưa cho phép app dùng vị trí.');
+        }
         return;
       }
       if (perm == LocationPermission.deniedForever) {
-        if (mounted)
+        if (mounted) {
           showAppToast(
             context,
             'Quyền vị trí đã bị tắt. Hãy bật lại trong Cài đặt của máy.',
           );
+        }
         await Geolocator.openAppSettings();
         return;
       }
@@ -289,6 +298,13 @@ class _MapScreenState extends State<MapScreen> {
             ),
           if (_error != null)
             Positioned(left: 16, right: 16, bottom: 24, child: _errorBanner()),
+          if (_noPinsNote() case final note?)
+            Positioned(
+              left: 16,
+              right: 80,
+              bottom: 24,
+              child: _infoBanner(note),
+            ),
           // ô tìm kiếm + chip môn
           Positioned(
             top: top + 10,
@@ -374,7 +390,7 @@ class _MapScreenState extends State<MapScreen> {
               right: 12,
               bottom: 12,
               child: VenuePhotoCard(
-                venue: selected,
+                venue: toMockVenue(selected),
                 imageHeight: 100,
                 onTap: () => _openVenue(selected),
                 onClose: () => setState(() => _selectedId = null),
@@ -403,7 +419,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _mapView(List<MockVenue> shown) {
+  Widget _mapView(List<Venue> shown) {
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
@@ -416,7 +432,7 @@ class _MapScreenState extends State<MapScreen> {
           _mapReady = true;
           _fitAll();
         },
-        onTap: (_, __) {
+        onTap: (_, _) {
           _focus.unfocus();
           if (_selectedId != null) setState(() => _selectedId = null);
         },
@@ -449,14 +465,14 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _pin(MockVenue v) {
+  Widget _pin(Venue v) {
     final sel = v.id == _selectedId;
     return GestureDetector(
       onTap: () => _pick(v),
       child: Icon(
         Icons.location_on,
         size: sel ? 46 : 38,
-        color: v.accepting ? v.sport.color : AppColors.muted,
+        color: v.accepting ? v.uiSport.color : AppColors.muted,
         shadows: const [Shadow(color: Colors.black45, blurRadius: 5)],
       ),
     );
@@ -468,6 +484,32 @@ class _MapScreenState extends State<MapScreen> {
       shape: BoxShape.circle,
       border: Border.all(color: Colors.white, width: 3),
       boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+    ),
+  );
+
+  /// Ghi chú khi tải xong mà bản đồ không có ghim nào (null = không cần ghi chú).
+  String? _noPinsNote() {
+    final venues = _venues;
+    if (venues == null || _error != null) return null;
+    if (_focus.hasFocus || _showResults || _selectedId != null) return null;
+    if (venues.isEmpty) return 'Chưa có sân nào trên hệ thống.';
+    if (_points.isEmpty) return 'Các sân chưa có vị trí trên bản đồ.';
+    return null;
+  }
+
+  Widget _infoBanner(String text) => Material(
+    elevation: 3,
+    borderRadius: BorderRadius.circular(12),
+    color: Colors.white,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, size: 20, color: AppColors.muted),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
+        ],
+      ),
     ),
   );
 
@@ -551,8 +593,23 @@ class _MapScreenState extends State<MapScreen> {
   Widget _dropdown() {
     final children = <Widget>[];
     if (_q.trim().isEmpty) {
-      children.add(_dh('Tìm kiếm gần đây'));
-      for (final r in MockData.recentSearches) {
+      if (RecentSearches.items.isEmpty) {
+        children.add(const Padding(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Text(
+            'Chưa có tìm kiếm gần đây. Gõ tên sân, tên đường hoặc phường mới.',
+            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+          ),
+        ));
+      } else {
+        children.add(Row(
+          children: [
+            Expanded(child: _dh('Tìm kiếm gần đây')),
+            TextButton(onPressed: () => setState(RecentSearches.clear), child: const Text('Xóa')),
+          ],
+        ));
+      }
+      for (final r in RecentSearches.items) {
         children.add(
           _ditem(Icons.history, r, null, () {
             _ctrl.text = r;
@@ -560,7 +617,7 @@ class _MapScreenState extends State<MapScreen> {
           }),
         );
       }
-    } else if (MockData.isDistrictQuery(_q)) {
+    } else if (isDistrictQuery(_q)) {
       children.add(
         const Padding(
           padding: EdgeInsets.all(12),
@@ -583,7 +640,7 @@ class _MapScreenState extends State<MapScreen> {
         children.add(_dh('Sân'));
         for (final v in m.take(5)) {
           children.add(
-            _ditem(null, v.name, v.address, () => _pick(v), dot: v.sport.color),
+            _ditem(null, v.name, v.address, () => _pick(v), dot: v.uiSport.color),
           );
         }
         children.add(
@@ -627,7 +684,7 @@ class _MapScreenState extends State<MapScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
       ),
-      child: MockData.isDistrictQuery(_q)
+      child: isDistrictQuery(_q)
           ? const Padding(
               padding: EdgeInsets.all(16),
               child: NoteBox(
@@ -650,10 +707,10 @@ class _MapScreenState extends State<MapScreen> {
                     v.name,
                     '${v.address}\n'
                     '${_distText(v) == null ? '' : '${_distText(v)} · '}'
-                    'Từ ${formatMoney(v.priceWeekday)}/giờ · ${v.openTime} – ${v.closeTime}'
+                    'Từ ${formatMoney(v.prices.weekday)}/giờ · $venueHoursText'
                     '${_points[v.id] == null ? ' · chưa có vị trí trên bản đồ' : ''}',
                     () => _pick(v),
-                    dot: v.sport.color,
+                    dot: v.uiSport.color,
                     chevron: true,
                   ),
               ],

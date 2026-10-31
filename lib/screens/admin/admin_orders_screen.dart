@@ -44,7 +44,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     return Scaffold(
       body: ValueListenableBuilder<int>(
         valueListenable: MockData.adminRevision,
-        builder: (context, _, __) {
+        builder: (context, _, _) {
           final all = MockData.adminOrders;
           var base = all.where((o) => o.type == _type).toList();
           if (_tourId != null) base = base.where((o) => o.tournamentId == _tourId).toList();
@@ -112,7 +112,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                         itemCount: list.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (_, i) => AdminOrderCard(order: list[i]),
                       ),
               ),

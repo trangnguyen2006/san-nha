@@ -26,6 +26,8 @@ class MyApp extends StatelessWidget {
       title: 'Sân Nhà',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // Cuộn tới đầu / cuối danh sách không kéo dãn nội dung (áp dụng cả app)
+      scrollBehavior: const _NoStretchScrollBehavior(),
       // AuthGate (của Trang) chọn màn theo tài khoản Firebase.
       // UI mẫu: khách -> UserShell (4 tab), admin -> AdminShell (5 tab).
       home: AuthGate(
@@ -37,4 +39,17 @@ class MyApp extends StatelessWidget {
       routes: AppRoutes.routes,
     );
   }
+}
+
+/// Tắt hiệu ứng kéo dãn / vệt sáng khi cuộn quá đầu hoặc cuối danh sách.
+/// Kéo xuống để tải lại (RefreshIndicator) vẫn hoạt động bình thường.
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
-import '../../mock/mock_data.dart';
+import '../../mock/mock_data.dart' show Sport, SportInfo;
+import '../../models/venue.dart';
 import '../../services/api_client.dart';
 import '../../services/tournament_service.dart';
 import '../../services/venue_service.dart';
@@ -10,7 +11,6 @@ import '../../widgets/app_dialogs.dart';
 import '../../widgets/filter_chips.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
-import '../user/tournament/tournament_adapter.dart';
 import '../user/venue/venue_adapter.dart';
 
 /// Module D (Trang) – Tạo giải đấu, lưu thật qua POST /tournaments.
@@ -35,7 +35,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
   final Map<String, String> _err = {};
 
   /// Sân thật từ API. null = đang tải.
-  List<MockVenue>? _venues;
+  List<Venue>? _venues;
   String? _venueLoadError;
   bool _saving = false;
 
@@ -57,9 +57,8 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
     setState(() => _venueLoadError = null);
     try {
       final list = await VenueService().getAll();
-      syncMockVenues(list);
       if (!mounted) return;
-      setState(() => _venues = list.map(toMockVenue).toList());
+      setState(() => _venues = list);
     } catch (e) {
       if (!mounted) return;
       setState(
@@ -86,7 +85,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
       firstDate: now,
       lastDate: DateTime(now.year + 2),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       if (isDeadline) {
         _deadline = picked;
@@ -117,7 +116,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
 
     setState(() => _saving = true);
     try {
-      final created = await TournamentService().create(
+      await TournamentService().create(
         name: _name.text.trim(),
         sport: _code(_sport),
         venueId: _venueId!,
@@ -128,8 +127,6 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
         slots: slots!,
         format: _format.text.trim(),
       );
-      syncMockTournaments([created]);
-      MockData.notifyAdmin();
       if (!mounted) return;
       showAppToast(context, 'Đã tạo giải');
       Navigator.pop(context, true);
@@ -146,11 +143,9 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final venues = (_venues ?? const <MockVenue>[])
-        .where((v) => v.sport == _sport)
+    final venues = (_venues ?? const <Venue>[])
+        .where((v) => sportFromCode(v.sport) == _sport)
         .toList();
-    if (_venueId != null && !venues.any((v) => v.id == _venueId))
-      _venueId = null;
     const gap = SizedBox(height: 14);
 
     final String venueHint;
@@ -180,7 +175,11 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                 AppChip(
                   label: s.label,
                   selected: _sport == s,
-                  onTap: () => setState(() => _sport = s),
+                  onTap: () => setState(() {
+                    // Đổi môn thì bỏ sân đã chọn (sân phải đúng môn của giải)
+                    if (s != _sport) _venueId = null;
+                    _sport = s;
+                  }),
                 ),
             ],
           ),

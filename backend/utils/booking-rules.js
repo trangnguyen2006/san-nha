@@ -61,6 +61,10 @@ function planCourtBooking(venue, body, now = new Date()) {
   if (venue.accepting === false) {
     throw new HttpError(400, "Sân đang tạm ngưng nhận khách.");
   }
+  const p = venue.prices || {};
+  if (!["weekday", "weekend", "holiday", "fixed"].every((k) => Number(p[k]) > 0)) {
+    throw new HttpError(409, "Sân chưa có bảng giá, chưa đặt được.");
+  }
   if (!["vl", "cd"].includes(mode)) {
     throw new HttpError(400, "mode phải là vl (vãng lai) hoặc cd (cố định).");
   }

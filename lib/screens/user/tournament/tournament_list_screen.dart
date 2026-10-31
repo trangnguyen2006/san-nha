@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
+import '../../../mock/mock_data.dart' show Sport, SportInfo;
 import '../../../models/tournament.dart';
 import '../../../models/venue.dart';
 import '../../../services/api_client.dart';
 import '../../../services/tournament_service.dart';
-import '../../../services/venue_service.dart';
+import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/badges.dart';
 import '../../../widgets/cards.dart';
-import '../../../widgets/court_image.dart';
 import '../../../widgets/filter_chips.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
-import '../venue/venue_photo_card.dart';
 import 'tournament_adapter.dart';
 import 'tournament_detail_screen.dart';
 
@@ -29,7 +28,10 @@ class TournamentListScreen extends StatefulWidget {
 
 class _TournamentListScreenState extends State<TournamentListScreen> {
   Sport? _sport;
-  List<MockTournament> _all = [];
+  List<Tournament> _all = [];
+
+  /// Sân tổ chức theo id (lỗi tải sân thì giải vẫn hiện, ghi "chưa rõ địa điểm").
+  Map<String, Venue> _venues = {};
   bool _loading = true;
   String? _error;
 
@@ -41,30 +43,35 @@ class _TournamentListScreenState extends State<TournamentListScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = _all.isEmpty;
       _error = null;
     });
+    final venuesFuture = loadVenueMap().catchError((_) => _venues);
     try {
-      final results = await Future.wait([
-        TournamentService().getUpcoming(),
-        VenueService().getAll(),
-      ]);
-      syncMockVenues(results[1] as List<Venue>);
-      final list = syncMockTournaments(results[0] as List<Tournament>);
+      final list = await TournamentService().getUpcoming();
+      final venues = await venuesFuture;
       if (!mounted) return;
       setState(() {
         _all = list;
+        _venues = venues;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e is ApiException
-            ? e.message
-            : 'Không tải được danh sách giải.';
-        _loading = false;
-      });
+      final msg = e is ApiException
+          ? e.message
+          : 'Không tải được danh sách giải.';
+      if (_all.isEmpty) {
+        setState(() {
+          _error = msg; // chưa có dữ liệu -> hiện màn lỗi
+          _loading = false;
+        });
+      } else {
+        setState(() => _loading = false);
+        showAppToast(context, msg); // đã có dữ liệu -> giữ danh sách cũ
+      }
     }
   }
 
@@ -93,8 +100,9 @@ class _TournamentListScreenState extends State<TournamentListScreen> {
         child: CircularProgressIndicator(color: AppColors.darkGreen),
       );
     }
-    final list = _all.where((t) => _sport == null || t.sport == _sport).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final list =
+        _all.where((t) => _sport == null || sportOf(t) == _sport).toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
     return RefreshIndicator(
       color: AppColors.darkGreen,
       onRefresh: _load,
@@ -114,7 +122,7 @@ class _TournamentListScreenState extends State<TournamentListScreen> {
               children: [
                 EmptyView(
                   message:
-                      'Chưa có giải ${_sport == null ? '' : '${_sport!.label.toLowerCase()} '}nào đang mở đăng ký.',
+                      'Chưa có giải ${_sport == null ? '' : '${_sport!.label.toLowerCase()} '}nào sắp diễn ra.',
                 ),
               ],
             )
@@ -122,16 +130,22 @@ class _TournamentListScreenState extends State<TournamentListScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
-              itemBuilder: (_, i) => TournamentCard(
-                tournament: list[i],
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TournamentDetailScreen(tournament: list[i]),
-                  ),
-                ).then((_) => _load()),
-              ),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (_, i) {
+                final t = list[i];
+                final v = _venues[t.venueId];
+                return TournamentCard(
+                  tournament: t,
+                  venue: v,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          TournamentDetailScreen(tournament: t, venue: v),
+                    ),
+                  ).then((_) => _load()),
+                );
+              },
             ),
     );
   }
@@ -142,11 +156,13 @@ class TournamentCard extends StatelessWidget {
   const TournamentCard({
     super.key,
     required this.tournament,
+    required this.venue,
     required this.onTap,
     this.footerTrailing,
   });
 
-  final MockTournament tournament;
+  final Tournament tournament;
+  final Venue? venue; // sân tổ chức (null = chưa rõ)
   final VoidCallback onTap;
   final Widget? footerTrailing;
 
@@ -167,11 +183,11 @@ class TournamentCard extends StatelessWidget {
             onTap: onTap,
             child: Stack(
               children: [
-                VenuePhoto(venue: t.venue, height: 116),
+                TournamentPhoto(tournament: t, venue: venue, height: 116),
                 Positioned(
                   top: 10,
                   left: 10,
-                  child: SportTag(sport: t.sport, large: true),
+                  child: SportTag(sport: sportOf(t), large: true),
                 ),
               ],
             ),
@@ -202,11 +218,12 @@ class TournamentCard extends StatelessWidget {
                 ),
                 MetaLine(
                   icon: Icons.calendar_month_outlined,
-                  text: '${formatDate(t.date)} tại ${t.venue.name}',
+                  text:
+                      '${showDay(t.date)} tại ${venue?.name ?? 'địa điểm chưa rõ'}',
                 ),
                 MetaLine(
                   icon: Icons.flag_outlined,
-                  text: 'Hạn đăng ký ${formatDate(t.deadline)}',
+                  text: 'Hạn đăng ký ${showDay(t.deadline)}',
                 ),
                 MetaLine(
                   icon: Icons.emoji_events_outlined,

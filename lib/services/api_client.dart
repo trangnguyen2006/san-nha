@@ -38,7 +38,18 @@ class ApiClient {
     if (auth) {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw ApiException(401, 'Vui lòng đăng nhập.');
-      final token = await user.getIdToken();
+      final String? token;
+      try {
+        token = await user.getIdToken();
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'network-request-failed') {
+          throw ApiException(0, 'Không có kết nối mạng.');
+        }
+        throw ApiException(
+          401,
+          'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+        );
+      }
       headers['Authorization'] = 'Bearer $token';
     }
     return headers;

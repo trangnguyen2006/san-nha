@@ -30,7 +30,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return Scaffold(
       body: ValueListenableBuilder<int>(
         valueListenable: MockData.adminRevision,
-        builder: (context, _, __) {
+        builder: (context, _, _) {
           final all = MockData.adminOrders;
           final approved = all.where((o) => o.status == OrderStatus.approved).toList();
           final pending = all.where((o) => o.status == OrderStatus.pending).toList();
