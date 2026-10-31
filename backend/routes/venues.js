@@ -95,7 +95,7 @@ router.put("/:id", requireUser, requireAdmin, async (req, res, next) => {
     const { venue, errors } = readVenue(req.body);
     if (errors.length) return res.status(400).json({ error: errors.join(" ") });
     const data = { ...venue, accepting: doc.data().accepting !== false };
-    await ref.set(data);
+    await ref.set(data, { merge: true }); // giữ các trường khác ngoài form
     res.json({ id: ref.id, ...data });
   } catch (e) {
     next(e);

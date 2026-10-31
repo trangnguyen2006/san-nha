@@ -8,9 +8,11 @@ String dayKey(DateTime d) =>
 DateTime parseDay(String s) => DateTime.parse(s);
 
 /// Hiển thị dạng dd/MM/yyyy cho người dùng.
+/// Chuỗi sai định dạng thì trả nguyên chuỗi (không làm vỡ màn hình).
 String showDay(String s) {
   if (s.isEmpty) return '';
-  final d = parseDay(s);
+  final d = DateTime.tryParse(s);
+  if (d == null) return s;
   return '${d.day.toString().padLeft(2, '0')}/'
       '${d.month.toString().padLeft(2, '0')}/${d.year}';
 }

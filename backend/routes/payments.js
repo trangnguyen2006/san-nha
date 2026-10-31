@@ -75,6 +75,32 @@ async function findBookingsByCode(codes) {
   return map;
 }
 
+/** Ghi một dòng sao kê vào đơn. Trả về kết quả cuối (theo trạng thái đơn lúc ghi). */
+function applyPayment({ ref, row }) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return "not_found";
+    const b = snap.data();
+    if (b.pay !== "ck") return "not_transfer";
+    if (b.status === "cancelled") return "cancelled";
+    if (b.paymentStatus === "received") return "duplicate";
+
+    const matched = row.amount === b.total;
+    tx.update(ref, {
+      paymentStatus: matched ? "received" : "mismatch",
+      paidAmount: row.amount,
+      paymentRef: row.ref || null,
+      paymentNote: row.content,
+      paidAt: FieldValue.serverTimestamp(),
+      // Khớp đúng tiền thì tự duyệt đơn đang chờ; lệch tiền vẫn duyệt tay
+      ...(matched && b.status === "pending"
+        ? { status: "approved", decidedAt: FieldValue.serverTimestamp() }
+        : {}),
+    });
+    return matched ? "matched" : "mismatch";
+  });
+}
+
 // POST /payments/import  (admin, multipart/form-data, trường "file" là file .xlsx)
 router.post(
   "/import",
@@ -104,8 +130,8 @@ router.post(
       const found = await findBookingsByCode(codes);
 
       const seen = new Set(); // mã đã xử lý trong file này
-      const updates = []; // [ref, data]
-      const results = rows.map((r) => {
+      const updates = []; // { index, ref, row } các dòng cần ghi vào đơn
+      const results = rows.map((r, index) => {
         const b = r.code ? found.get(r.code) : null;
         let result;
         if (!r.code) result = "no_code";
@@ -120,20 +146,7 @@ router.post(
         if (r.code) seen.add(r.code);
 
         if (result === "matched" || result === "mismatch") {
-          updates.push([
-            b.ref,
-            {
-              paymentStatus: result === "matched" ? "received" : "mismatch",
-              paidAmount: r.amount,
-              paymentRef: r.ref || null,
-              paymentNote: r.content,
-              paidAt: FieldValue.serverTimestamp(),
-              // Khớp đúng tiền thì tự duyệt đơn đang chờ; lệch tiền vẫn duyệt tay
-              ...(result === "matched" && b.data.status === "pending"
-                ? { status: "approved", decidedAt: FieldValue.serverTimestamp() }
-                : {}),
-            },
-          ]);
+          updates.push({ index, ref: b.ref, row: r });
         }
 
         return {
@@ -151,14 +164,13 @@ router.post(
         };
       });
 
-      // Ghi kết quả vào các đơn (mỗi batch tối đa 500 thao tác)
-      for (let i = 0; i < updates.length; i += 400) {
-        const batch = db.batch();
-        updates
-          .slice(i, i + 400)
-          .forEach(([ref, data]) => batch.update(ref, data));
-        await batch.commit();
-      }
+      // Ghi vào từng đơn trong transaction riêng: đọc lại đơn ngay lúc ghi,
+      // phòng admin vừa hủy / từ chối đơn trong lúc đang đối soát.
+      const finals = await Promise.all(updates.map(applyPayment));
+      updates.forEach((u, i) => {
+        results[u.index].result = finals[i];
+        results[u.index].resultLabel = RESULT_LABEL[finals[i]];
+      });
 
       const summary = { total: results.length };
       for (const key of Object.keys(RESULT_LABEL)) {

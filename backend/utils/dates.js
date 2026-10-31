@@ -17,10 +17,11 @@ function isDayKey(s) {
 }
 
 /** Trạng thái giải: open | closed | full | past. */
+/** Giải thiếu dữ liệu (không có ngày, hạn, số suất) thì không cho đăng ký. */
 function tournamentStatus(t, today = dayKey()) {
-  if (t.date < today) return "past";
-  if (t.deadline < today) return "closed";
-  if (t.left <= 0) return "full";
+  if (!isDayKey(t.date) || t.date < today) return "past";
+  if (!isDayKey(t.deadline) || t.deadline < today) return "closed";
+  if (!(Number(t.left) > 0)) return "full";
   return "open";
 }
 

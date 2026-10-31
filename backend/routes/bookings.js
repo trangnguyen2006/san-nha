@@ -19,6 +19,16 @@ const STATUS_LABEL = {
 };
 
 const newCode = () => `SN${1000000 + Math.floor(Math.random() * 9000000)}`;
+
+/** Mã đơn chưa ai dùng (đối soát sao kê tìm đơn theo mã nên không được trùng). Gọi trong transaction. */
+async function uniqueCode(tx) {
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    const snap = await tx.get(bookings.where("code", "==", code).limit(1));
+    if (snap.empty) return code;
+  }
+  throw new HttpError(503, "Hệ thống đang bận, vui lòng thử lại.");
+}
 const lockId = (venueId, court, key, hour) =>
   `${venueId}_${court}_${key}_${hour}`;
 const showDay = (key) => key.split("-").reverse().join("/");
@@ -88,7 +98,7 @@ function baseBooking(user, pay, total) {
 router.get("/taken", async (req, res, next) => {
   try {
     const { venueId, date } = req.query;
-    if (!venueId || !isDayKey(date)) {
+    if (typeof venueId !== "string" || !venueId || !isDayKey(date)) {
       throw new HttpError(400, "Cần venueId và date dạng YYYY-MM-DD.");
     }
     const snap = await locks
@@ -165,8 +175,9 @@ router.post("/court", requireUser, async (req, res, next) => {
           `Sân ${plan.court} ngày ${showDay(c.key)} lúc ${pad(c.hour)}:00 đã có người đặt.`,
         );
       }
+      const code = await uniqueCode(tx);
       // Tạo đơn và toàn bộ phiếu giữ chỗ cùng lúc
-      tx.create(ref, data);
+      tx.create(ref, { ...data, code });
       cells.forEach((c, i) => {
         tx.create(locks.doc(lockIds[i]), {
           venueId: venue.id,
@@ -209,9 +220,21 @@ router.post("/tournament", requireUser, async (req, res, next) => {
       };
       if (status !== "open") throw new HttpError(409, reason[status]);
 
-      tx.update(tRef, { left: t.left - 1 });
+      // Mỗi tài khoản chỉ có một đơn còn hiệu lực cho một giải
+      const mine = await tx.get(
+        bookings
+          .where("userId", "==", req.user.uid)
+          .where("tournamentId", "==", tournamentId),
+      );
+      if (mine.docs.some((d) => d.get("status") !== "cancelled")) {
+        throw new HttpError(409, "Bạn đã đăng ký giải này rồi.");
+      }
+      const code = await uniqueCode(tx);
+
+      tx.update(tRef, { left: FieldValue.increment(-1) });
       tx.create(ref, {
-        ...baseBooking(req.user, req.body.pay, t.fee),
+        ...baseBooking(req.user, req.body.pay, Number(t.fee) || 0),
+        code,
         type: "tournament",
         tournamentId,
         tournamentName: t.name,

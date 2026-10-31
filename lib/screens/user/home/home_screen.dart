@@ -1,9 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/app_routes.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
+import '../../../mock/mock_data.dart' show Sport, SportInfo;
+import '../../../models/venue.dart';
 import '../../../services/api_client.dart';
 import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
@@ -11,6 +13,7 @@ import '../../../widgets/filter_chips.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
+import '../../auth/session.dart';
 import '../venue/venue_adapter.dart';
 import '../venue/venue_photo_card.dart';
 import '../venue/venue_detail_screen.dart';
@@ -32,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Sport? _sport;
 
   /// null = chưa tải xong lần đầu
-  List<MockVenue>? _venues;
+  List<Venue>? _venues;
 
   /// Lỗi khi tải lần đầu (chưa có dữ liệu để hiện)
   String? _error;
@@ -49,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final list = await _service.getAll();
       if (!mounted) return;
       setState(() {
-        _venues = list.map(toMockVenue).toList();
+        _venues = list;
         _error = null;
       });
     } catch (e) {
@@ -67,12 +70,20 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
   }
+
   bool _notifLoading = false;
+
+  /// Đã tự tải thông báo cho tài khoản nào. Tải lỗi thì không tự tải lại mỗi lần
+  /// vẽ màn (gõ tìm kiếm...), chỉ tải lại khi đổi tài khoản hoặc kéo xuống.
+  bool _notifTried = false;
+  String? _notifTriedUid;
 
   /// Tải thông báo cho chuông. Lỗi thì bỏ qua (không ảnh hưởng danh sách sân).
   Future<void> _loadNotifications() async {
     if (_notifLoading) return;
     _notifLoading = true;
+    _notifTried = true;
+    _notifTriedUid = FirebaseAuth.instance.currentUser?.uid;
     try {
       await NotificationFeed.load();
     } catch (_) {
@@ -81,13 +92,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _notifLoading = false;
     if (mounted) setState(() {});
   }
+
   void _retry() {
     setState(() => _error = null); // quay lại vòng xoay đang tải
     _load();
   }
 
   /// Lọc theo môn + tìm không dấu theo tên / đường / phường.
-  List<MockVenue> _filtered() {
+  List<Venue> _filtered() {
     const stop = {'tp', 'hcm', 'tphcm', 'ho', 'chi', 'minh'};
     final split = RegExp(r'[\s,./\-]+');
     final tokens = normalizeVi(_query)
@@ -96,10 +108,11 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     final out = _venues!.where((v) {
-      if (_sport != null && v.sport != _sport) return false;
+      final sport = sportFromCode(v.sport);
+      if (_sport != null && sport != _sport) return false;
       if (tokens.isEmpty) return true;
       final words = normalizeVi(
-        '${v.name} ${v.street} ${v.ward} ${v.sport.label}',
+        '${v.name} ${v.street} ${v.ward} ${sport.label}',
       ).split(split);
       return tokens.every((t) => words.any((w) => w.startsWith(t)));
     }).toList();
@@ -170,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: list.length,
               separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (_, i) => VenuePhotoCard(
-                venue: list[i],
+                venue: toMockVenue(list[i]),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -183,11 +196,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _header(BuildContext context) {
-       // Mở app / đăng nhập / đăng xuất / đổi tài khoản -> tải lại thông báo sau khi vẽ xong.
-    if (NotificationFeed.stale && !_notifLoading) {
+    // Mở app / đăng nhập / đăng xuất / đổi tài khoản -> tải lại thông báo sau khi vẽ xong.
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final triedThisUser = _notifTried && _notifTriedUid == uid;
+    if (NotificationFeed.stale && !_notifLoading && !triedThisUser) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadNotifications());
     }
     final unread = NotificationFeed.loggedIn ? NotificationFeed.unread : 0;
+    final me = Session.me;
+    final customer = (me != null && !me.isAdmin) ? me : null;
     final d = DateTime.now();
     return GreenHeader(
       child: Row(
@@ -207,14 +224,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                if (MockData.isLoggedIn)
+                if (customer != null)
                   Text.rich(
                     TextSpan(
                       style: const TextStyle(color: Colors.white, fontSize: 14),
                       children: [
                         const TextSpan(text: 'Xin chào, '),
                         TextSpan(
-                          text: MockData.user.name,
+                          text: customer.name,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],

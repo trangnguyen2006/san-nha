@@ -10,7 +10,7 @@ class Booking {
   final String statusLabel; // Chờ duyệt | Đã duyệt | Đã hủy
   final String? cancelType; // rejected | cancelled
   final String pay; // ck | tt
-  final String paymentStatus; // unpaid | received (chỉ đơn chuyển khoản)
+  final String paymentStatus; // unpaid | received | mismatch (chỉ đơn chuyển khoản)
   final int total;
   final DateTime? createdAt;
 
@@ -77,9 +77,17 @@ class Booking {
 
   String get payLabel => isTransfer ? 'Chuyển khoản' : 'Thanh toán trực tiếp';
 
+  /// Đối soát thấy khách chuyển lệch số tiền (thiếu hoặc thừa).
+  bool get isPaymentMismatch => isTransfer && paymentStatus == 'mismatch';
+
   /// Nhãn trạng thái tiền; đơn trực tiếp trả về null.
-  String? get paymentLabel =>
-      !isTransfer ? null : (isPaid ? 'Đã nhận tiền' : 'Chưa nhận tiền');
+  String? get paymentLabel => !isTransfer
+      ? null
+      : isPaid
+      ? 'Đã nhận tiền'
+      : isPaymentMismatch
+      ? 'Lệch số tiền'
+      : 'Chưa nhận tiền';
 
   String get cancelReason =>
       cancelType == 'rejected' ? 'Bị từ chối' : 'Bị hủy sau khi đã duyệt';

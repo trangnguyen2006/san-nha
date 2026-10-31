@@ -45,7 +45,7 @@ class VenuePhoto extends StatelessWidget {
       loadingBuilder: (_, child, progress) => progress == null
           ? child
           : Container(height: height, color: AppColors.border),
-      errorBuilder: (_, __, ___) => fallback,
+      errorBuilder: (_, _, _) => fallback,
     );
   }
 }
@@ -142,7 +142,7 @@ class VenuePhotoCard extends StatelessWidget {
                   icon: Icons.schedule,
                   text:
                       hoursText ??
-                      'Mở cửa ${venue.openTime} – ${venue.closeTime}, hằng ngày',
+                      'Mở cửa $venueHoursText, hằng ngày',
                 ),
                 const SizedBox(height: 10),
                 footer ??

@@ -4,7 +4,7 @@ import '../models/booking.dart';
 import 'badges.dart';
 
 /// Nhãn trạng thái tiền của đơn, dùng chung cho app khách (C) và admin (D).
-/// Chuyển khoản: "Đã nhận tiền" (xanh) hoặc "Chưa nhận tiền" (xám).
+/// Chuyển khoản: "Đã nhận tiền" (xanh), "Lệch số tiền" (vàng) hoặc "Chưa nhận tiền" (xám).
 /// Thanh toán trực tiếp: không hiện gì.
 ///
 ///   PaymentBadge(booking: b)
@@ -19,7 +19,9 @@ class PaymentBadge extends StatelessWidget {
     if (label == null) return const SizedBox.shrink();
     return AppBadge(
       text: label,
-      kind: booking.isPaid ? BadgeKind.ok : BadgeKind.muted,
+      kind: booking.isPaid
+          ? BadgeKind.ok
+          : (booking.isPaymentMismatch ? BadgeKind.wait : BadgeKind.muted),
     );
   }
 }

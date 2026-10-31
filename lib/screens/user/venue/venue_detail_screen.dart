@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
+import '../../../models/venue.dart';
+import '../../../services/api_client.dart';
 import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/badges.dart';
@@ -17,7 +19,7 @@ import 'venue_photo_card.dart';
 /// Module B (Trang) – Chi tiết sân: ảnh, Thông tin / Bảng giá, sân con, nút Đặt lịch.
 class VenueDetailScreen extends StatefulWidget {
   const VenueDetailScreen({super.key, required this.venue});
-  final MockVenue venue;
+  final Venue venue; // dữ liệu thật từ API
 
   @override
   State<VenueDetailScreen> createState() => _VenueDetailScreenState();
@@ -27,10 +29,16 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
   final _page = PageController();
   final _service = VenueService();
 
-  /// Dữ liệu sân đang hiện. Lúc đầu lấy từ màn trước, sau đó cập nhật từ API.
-  late MockVenue _v = widget.venue;
+  /// Dữ liệu sân thật (API). Lúc đầu lấy từ màn trước, sau đó cập nhật từ API.
+  late Venue _data = widget.venue;
+
+  /// Cùng dữ liệu đó ở dạng MockVenue, chỉ để đưa vào widget chung và màn Chọn lịch.
+  late MockVenue _v = toMockVenue(widget.venue);
   int _slide = 0;
   int _tab = 0;
+
+  /// Server báo sân không còn (404): không cho đặt nữa.
+  bool _gone = false;
 
   @override
   void initState() {
@@ -46,22 +54,37 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
 
   /// Số ảnh để trượt: có ảnh thật thì đúng số ảnh, chưa có thì 4 hình vẽ.
   int get _photoCount {
-    final n = (venueImagesById[_v.id] ?? const <String>[]).length;
+    final n = _data.images.length;
     return n == 0 ? 4 : n;
   }
 
   /// Lấy thông tin mới nhất của sân (vd. admin vừa tạm ngưng). Lỗi thì giữ dữ liệu cũ.
-  Future<void> _refresh() async {
+  /// [manual] = người dùng kéo xuống tải lại: lỗi thì báo cho họ biết.
+  Future<void> _refresh({bool manual = false}) async {
     try {
       final fresh = await _service.getOne(widget.venue.id);
       if (!mounted) return;
-      setState(() => _v = toMockVenue(fresh));
+      setState(() {
+        _data = fresh;
+        _v = toMockVenue(fresh);
+        _gone = false;
+      });
       if (_slide >= _photoCount) {
         setState(() => _slide = 0);
         if (_page.hasClients) _page.jumpToPage(0);
       }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.status == 404) {
+        setState(() => _gone = true);
+      } else if (manual) {
+        showAppToast(context, e.message);
+      }
     } catch (_) {
-      // Không có mạng: vẫn hiện dữ liệu từ Trang chủ truyền sang.
+      // Lần đầu mở màn: im lặng, vẫn hiện dữ liệu từ Trang chủ truyền sang.
+      if (manual && mounted) {
+        showAppToast(context, 'Không tải lại được thông tin sân.');
+      }
     }
   }
 
@@ -76,9 +99,9 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
 
   /// Mở Google Maps chỉ đường tới sân (ưu tiên tọa độ, không có thì dùng địa chỉ).
   Future<void> _openMaps() async {
-    final loc = venueLocationById[_v.id];
-    final dest = loc != null
-        ? '${loc.lat},${loc.lng}'
+    final lat = _data.lat, lng = _data.lng;
+    final dest = (lat != null && lng != null)
+        ? '$lat,$lng'
         : '${_v.address}, TP. Hồ Chí Minh';
     final uri = Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
@@ -160,7 +183,7 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
       appBar: SubPageAppBar(title: v.name),
       body: RefreshIndicator(
         color: AppColors.darkGreen,
-        onRefresh: _refresh,
+        onRefresh: () => _refresh(manual: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -251,8 +274,10 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         label: 'Giá từ',
         amount: v.priceWeekday,
         suffix: '/giờ',
-        buttonText: v.accepting ? 'Đặt lịch' : 'Tạm ngưng',
-        onPressed: v.accepting ? _book : null,
+        buttonText: _gone
+            ? 'Không còn hoạt động'
+            : (v.accepting ? 'Đặt lịch' : 'Tạm ngưng'),
+        onPressed: (v.accepting && !_gone) ? _book : null,
       ),
     );
   }
@@ -287,7 +312,13 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         Text(v.name, style: AppStyles.title),
         const SizedBox(height: 6),
         SportTag(sport: v.sport, large: true),
-        if (!v.accepting) ...[
+        if (_gone) ...[
+          const SizedBox(height: 10),
+          const NoteBox(
+            kind: NoteKind.warn,
+            text: 'Sân này không còn trên hệ thống nên không đặt lịch được.',
+          ),
+        ] else if (!v.accepting) ...[
           const SizedBox(height: 10),
           NoteBox(
             kind: NoteKind.warn,
@@ -306,7 +337,7 @@ class _VenueDetailScreenState extends State<VenueDetailScreen> {
         IconInfoRow(icon: Icons.phone_outlined, text: v.phone),
         IconInfoRow(
           icon: Icons.schedule,
-          text: 'Mở cửa ${v.openTime} – ${v.closeTime}, hằng ngày',
+          text: 'Mở cửa $venueHoursText, hằng ngày',
         ),
         IconInfoRow(icon: Icons.grid_view, text: '${v.courts} sân con'),
       ],

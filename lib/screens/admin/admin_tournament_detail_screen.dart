@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/formatters.dart';
 import '../../core/theme.dart';
-import '../../mock/mock_data.dart';
+import '../../models/tournament.dart';
+import '../../models/venue.dart';
 import '../../services/api_client.dart';
 import '../../services/booking_service.dart';
 import '../../services/tournament_service.dart';
@@ -17,8 +17,13 @@ import 'orders/admin_orders_screen.dart';
 
 /// Module D (Trang) – Chi tiết giải (admin): tải lại giải và số đơn đăng ký thật.
 class AdminTournamentDetailScreen extends StatefulWidget {
-  const AdminTournamentDetailScreen({super.key, required this.tournament});
-  final MockTournament tournament;
+  const AdminTournamentDetailScreen({
+    super.key,
+    required this.tournament,
+    this.venue,
+  });
+  final Tournament tournament;
+  final Venue? venue; // sân tổ chức (null = chưa rõ)
 
   @override
   State<AdminTournamentDetailScreen> createState() =>
@@ -27,7 +32,7 @@ class AdminTournamentDetailScreen extends StatefulWidget {
 
 class _AdminTournamentDetailScreenState
     extends State<AdminTournamentDetailScreen> {
-  late MockTournament _t = widget.tournament;
+  late Tournament _t = widget.tournament;
 
   /// null = chưa đếm xong
   int? _regs;
@@ -43,14 +48,14 @@ class _AdminTournamentDetailScreenState
     // 1. Giải mới nhất (số suất còn lại, trạng thái)
     try {
       final fresh = await TournamentService().getOne(_t.id);
-      final synced = syncMockTournaments([fresh]);
-      if (mounted && synced.isNotEmpty) setState(() => _t = synced.first);
+      if (mounted) setState(() => _t = fresh);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         showAppToast(
           context,
           e is ApiException ? e.message : 'Không tải lại được thông tin giải.',
         );
+      }
     }
     // 2. Đơn đăng ký của giải này
     try {
@@ -69,7 +74,6 @@ class _AdminTournamentDetailScreenState
   @override
   Widget build(BuildContext context) {
     final t = _t;
-    final v = t.venue;
     return Scaffold(
       appBar: SubPageAppBar(title: t.name),
       body: RefreshIndicator(
@@ -78,45 +82,17 @@ class _AdminTournamentDetailScreenState
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            TournamentHero(tournament: t),
+            TournamentHero(tournament: t, venue: widget.venue),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: Text(t.name, style: AppStyles.title)),
-                      const SizedBox(width: 8),
-                      TourStateBadge(state: tourStateOf(t)),
-                    ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TourStateBadge(state: tourStateOf(t)),
                   ),
-                  IconInfoRow(
-                    icon: Icons.calendar_month_outlined,
-                    text: 'Ngày thi đấu: ${formatDate(t.date)}',
-                  ),
-                  IconInfoRow(
-                    icon: Icons.location_on_outlined,
-                    text: '${v.name}, ${v.address}',
-                  ),
-                  IconInfoRow(
-                    icon: Icons.emoji_events_outlined,
-                    text: 'Tổng giải thưởng ${t.prize}',
-                  ),
-                  IconInfoRow(
-                    icon: Icons.groups_outlined,
-                    text: 'Thể thức: ${t.format}',
-                  ),
-                  IconInfoRow(
-                    icon: Icons.flag_outlined,
-                    text:
-                        'Còn ${t.left}/${t.slots} suất, hạn đăng ký ${formatDate(t.deadline)}',
-                  ),
-                  IconInfoRow(
-                    icon: Icons.payments_outlined,
-                    text: 'Lệ phí ${formatMoney(t.fee)}/đội',
-                  ),
+                  TournamentInfo(tournament: t, venue: widget.venue),
                   if (_regs != null)
                     IconInfoRow(
                       icon: Icons.assignment_outlined,
@@ -138,8 +114,11 @@ class _AdminTournamentDetailScreenState
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) =>
-                  AdminOrdersScreen(tournamentId: t.id, initialType: 'tournament', showBack: true),
+              builder: (_) => AdminOrdersScreen(
+                tournamentId: t.id,
+                initialType: 'tournament',
+                showBack: true,
+              ),
             ),
           ).then((_) => _load()),
           child: Text(

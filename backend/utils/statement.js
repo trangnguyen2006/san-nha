@@ -29,15 +29,17 @@ function cellValue(v) {
   return v;
 }
 
-/** "160.000", "160,000", "160000.00", 160000 -> 160000 */
+/** "160.000", "160,000", "160000.00", 160000 -> 160000. Tiền ra ("-160.000", "(160.000)") -> số âm. */
 function toAmount(v) {
   v = cellValue(v);
   if (typeof v === 'number') return Math.round(v);
   let s = String(v ?? '').trim();
   if (!s) return null;
-  s = s.replace(/[.,]\d{2}$/, ''); // bỏ phần lẻ ",00" / ".00"
+  const negative = /^-|^\(.*\)$/.test(s);
+  s = s.replace(/[.,]\d{2}\)?$/, ''); // bỏ phần lẻ ",00" / ".00"
   const digits = s.replace(/[^\d]/g, '');
-  return digits ? Number(digits) : null;
+  if (!digits) return null;
+  return negative ? -Number(digits) : Number(digits);
 }
 
 function toText(v) {
@@ -75,7 +77,7 @@ const CODE_RE = /SN\d{7}/g;
 
 /**
  * grid: mảng các dòng, grid[r][c] là giá trị ô (r, c bắt đầu từ 0).
- * Trả về các giao dịch có số tiền hoặc nội dung.
+ * Trả về các giao dịch tiền vào (số tiền > 0).
  */
 function readStatement(grid) {
   const header = findHeader(grid);
@@ -86,7 +88,9 @@ function readStatement(grid) {
     const line = grid[r] || [];
     const content = toText(line[cols.content]);
     const amount = toAmount(line[cols.amount]);
-    if (!content && amount === null) continue; // dòng trống
+    // Dòng trống, hoặc không phải tiền vào (tiền ra / không có số tiền ghi có) -> bỏ qua,
+    // để giao dịch chuyển đi có ghi mã SN không bị tính là khách đã trả.
+    if (amount === null || amount <= 0) continue;
     const codes = [...new Set(content.toUpperCase().match(CODE_RE) || [])];
     out.push({
       row: r + 1, // số dòng như trong Excel (giả sử grid bắt đầu từ dòng 1)

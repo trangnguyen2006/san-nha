@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+const { HttpError } = require("./utils/http-error");
 
 const app = express();
 app.use(express.json());
@@ -26,7 +27,19 @@ app.use((req, res) => res.status(404).json({ error: "Không tìm thấy API." })
 // Xử lý lỗi
 app.use((err, req, res, next) => {
   // Lỗi nghiệp vụ: trả đúng mã và câu tiếng Việt
-  if (err.status) return res.status(err.status).json({ error: err.message });
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({ error: err.message });
+  }
+  // Lỗi đọc body của express.json (câu gốc tiếng Anh, không hiện cho người dùng)
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Dữ liệu gửi lên không đúng định dạng." });
+  }
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Dữ liệu gửi lên quá lớn." });
+  }
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: "Yêu cầu không hợp lệ." });
+  }
   // Lỗi không lường trước
   console.error(err);
   res.status(500).json({ error: "Lỗi máy chủ." });

@@ -71,8 +71,8 @@ router.post("/", requireUser, requireAdmin, async (req, res, next) => {
       if (t.deadline < dayKey())
         errors.push("Hạn đăng ký không được ở quá khứ.");
     }
-    if (!Number.isInteger(t.slots) || t.slots <= 0)
-      errors.push("Số suất phải là số nguyên dương.");
+    if (!Number.isInteger(t.slots) || t.slots < 2)
+      errors.push("Số suất phải là số nguyên, tối thiểu 2.");
     if (!Number.isInteger(t.fee) || t.fee < 0)
       errors.push("Lệ phí phải là số nguyên không âm.");
     if (!t.format) errors.push("Thiếu thể thức.");

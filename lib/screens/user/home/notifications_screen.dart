@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
 import '../../../services/api_client.dart';
-import '../../../widgets/cards.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
@@ -30,6 +29,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = !NotificationFeed.loaded;
       _error = null;
@@ -48,7 +48,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _login() async {
-    if (await requireLogin(context)) _load();
+    if (await requireLogin(context) && mounted) _load();
   }
 
   @override

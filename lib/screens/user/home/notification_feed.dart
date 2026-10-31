@@ -2,18 +2,32 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/dates.dart';
-import '../../../mock/mock_data.dart';
 import '../../../models/booking.dart';
 import '../../../services/booking_service.dart';
 
+/// Một thông báo về đơn (được duyệt / bị từ chối / bị hủy).
+class AppNotification {
+  AppNotification({
+    required this.title,
+    required this.body,
+    required this.time,
+    this.orderCode,
+    this.read = false,
+  });
+  final String title;
+  final String body;
+  final DateTime time;
+  final String? orderCode;
+  bool read;
+}
+
 /// Thông báo dựng từ đơn của tôi (GET /bookings/mine) vì backend chưa có API thông báo.
-/// Danh sách cất ở đây (items); chép thêm sang MockData.notifications cho chỗ cũ còn đọc.
 /// Trạng thái "đã đọc" lưu trên máy (shared_preferences), tắt app mở lại vẫn nhớ.
 class NotificationFeed {
   NotificationFeed._();
 
   /// Danh sách thông báo hiện tại (mới nhất ở đầu).
-  static final List<MockNotification> items = [];
+  static final List<AppNotification> items = [];
 
   /// Đã tải từ API ít nhất một lần chưa.
   static bool loaded = false;
@@ -32,7 +46,7 @@ class NotificationFeed {
 
   static bool get loggedIn => FirebaseAuth.instance.currentUser != null;
 
-  static String _key(MockNotification n) => '${n.orderCode}|${n.title}';
+  static String _key(AppNotification n) => '${n.orderCode}|${n.title}';
 
   static Future<void> _loadRead() async {
     if (_readLoaded) return;
@@ -59,32 +73,22 @@ class NotificationFeed {
     await _loadRead();
     if (!loggedIn) {
       items.clear();
-      _syncMock();
       _uid = null;
       loaded = true;
       return;
     }
     final bookings = await BookingService().getMine();
     final list =
-        bookings.map(_toNotification).whereType<MockNotification>().toList()
+        bookings.map(_toNotification).whereType<AppNotification>().toList()
           ..sort((a, b) => b.time.compareTo(a.time));
     items
       ..clear()
       ..addAll(list);
-    _syncMock();
     _uid = FirebaseAuth.instance.currentUser?.uid;
     loaded = true;
   }
 
-  /// Chép sang MockData (tạm thời, cho chỗ cũ còn đọc MockData.notifications).
-  static void _syncMock() {
-    final mock = MockData.notifications;
-    mock
-      ..clear()
-      ..addAll(items);
-  }
-
-  static void markRead(MockNotification n) {
+  static void markRead(AppNotification n) {
     n.read = true;
     if (_readKeys.add(_key(n))) _saveRead();
   }
@@ -100,9 +104,9 @@ class NotificationFeed {
   static int get unread => items.where((n) => !n.read).length;
 
   /// Thông báo này là tin tốt (được duyệt) hay xấu (từ chối / hủy).
-  static bool isGood(MockNotification n) => n.title.endsWith('được duyệt');
+  static bool isGood(AppNotification n) => n.title.endsWith('được duyệt');
 
-  static MockNotification? _toNotification(Booking b) {
+  static AppNotification? _toNotification(Booking b) {
     if (b.isPending) return null; // đơn đang chờ: chưa có gì để báo
     final what = b.isCourt ? 'Đơn đặt sân' : 'Đăng ký giải';
     final String title;
@@ -114,7 +118,7 @@ class NotificationFeed {
       title = '$what đã bị hủy';
     }
     final detail = b.isCourt ? _courtText(b) : (b.tournamentName ?? 'Giải đấu');
-    final n = MockNotification(
+    final n = AppNotification(
       title: title,
       body: '$detail · Mã ${b.code}',
       time: b.decidedAt ?? b.paidAt ?? b.createdAt ?? DateTime.now(),
