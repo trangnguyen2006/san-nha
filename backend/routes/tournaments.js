@@ -2,6 +2,7 @@ const express = require("express");
 const { db } = require("../firebase");
 const { requireUser, requireAdmin } = require("../middleware/auth");
 const { dayKey, isDayKey, tournamentStatus } = require("../utils/dates");
+const { expireStale } = require("../utils/booking-hold");
 
 const router = express.Router();
 const tournaments = db.collection("tournaments");
@@ -18,6 +19,7 @@ const withStatus = (id, data) => ({
 // GET /tournaments: giải chưa diễn ra. Thêm ?all=1 để lấy tất cả.
 router.get("/", async (req, res, next) => {
   try {
+    await expireStale(); // trả suất của đăng ký quá hạn để "còn x suất" đúng
     let q = tournaments.orderBy("date");
     if (req.query.all !== "1") {
       q = tournaments.where("date", ">=", dayKey()).orderBy("date");
@@ -32,6 +34,7 @@ router.get("/", async (req, res, next) => {
 // GET /tournaments/:id: chi tiết một giải
 router.get("/:id", async (req, res, next) => {
   try {
+    await expireStale();
     const doc = await tournaments.doc(req.params.id).get();
     if (!doc.exists)
       return res.status(404).json({ error: "Không tìm thấy giải." });

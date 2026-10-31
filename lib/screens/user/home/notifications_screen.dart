@@ -19,7 +19,8 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  bool _loading = !NotificationFeed.loaded;
+  // stale: chưa tải lần nào hoặc vừa đổi tài khoản -> chưa được hiện danh sách cũ
+  bool _loading = NotificationFeed.stale;
   String? _error;
 
   @override
@@ -31,7 +32,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _load() async {
     if (!mounted) return;
     setState(() {
-      _loading = !NotificationFeed.loaded;
+      _loading = NotificationFeed.stale;
       _error = null;
     });
     try {

@@ -5,6 +5,12 @@ const { requireUser, requireAdmin } = require("../middleware/auth");
 const { HttpError } = require("../utils/http-error");
 const { dayKey, isDayKey, tournamentStatus } = require("../utils/dates");
 const { planCourtBooking } = require("../utils/booking-rules");
+const {
+  isExpired,
+  release,
+  expireOne,
+  expireStale,
+} = require("../utils/booking-hold");
 
 const router = express.Router();
 const bookings = db.collection("bookings");
@@ -46,6 +52,7 @@ function toJson(doc) {
     statusLabel: STATUS_LABEL[d.status],
     createdAt: iso(d.createdAt),
     paidAt: iso(d.paidAt), decidedAt: iso(d.decidedAt),
+    claimedAt: iso(d.claimedAt),
   };
 }
 const newestFirst = (a, b) =>
@@ -101,6 +108,7 @@ router.get("/taken", async (req, res, next) => {
     if (typeof venueId !== "string" || !venueId || !isDayKey(date)) {
       throw new HttpError(400, "Cần venueId và date dạng YYYY-MM-DD.");
     }
+    await expireStale();
     const snap = await locks
       .where("venueId", "==", venueId)
       .where("date", "==", date)
@@ -144,6 +152,7 @@ router.post("/court", requireUser, async (req, res, next) => {
       lockId(venue.id, plan.court, c.key, c.hour),
     );
     const ref = bookings.doc();
+    await expireStale(); // nhả các khung giờ quá hạn trước khi kiểm tra trùng
     const data = {
       ...baseBooking(req.user, req.body.pay, plan.total),
       type: "court",
@@ -207,6 +216,7 @@ router.post("/tournament", requireUser, async (req, res, next) => {
     }
     const tRef = tournamentsCol.doc(tournamentId);
     const ref = bookings.doc();
+    await expireStale(); // trả các suất quá hạn trước khi kiểm tra hết suất
 
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(tRef);
@@ -251,6 +261,7 @@ router.post("/tournament", requireUser, async (req, res, next) => {
 // GET /bookings/mine: hoạt động của tôi
 router.get("/mine", requireUser, async (req, res, next) => {
   try {
+    await expireStale();
     const snap = await bookings.where("userId", "==", req.user.uid).get();
     res.json(snap.docs.map(toJson).sort(newestFirst));
   } catch (e) {
@@ -263,8 +274,10 @@ router.get("/mine", requireUser, async (req, res, next) => {
 // GET /bookings?status=pending&type=court
 router.get("/", requireUser, requireAdmin, async (req, res, next) => {
   try {
+    await expireStale();
     const snap = await bookings.orderBy("createdAt", "desc").get();
-    let list = snap.docs.map(toJson);
+    // Đơn tự hủy vì quá hạn chỉ là khách bỏ ngang, admin không cần thấy
+    let list = snap.docs.map(toJson).filter((b) => b.cancelType !== "expired");
     if (req.query.status)
       list = list.filter((b) => b.status === req.query.status);
     if (req.query.type) list = list.filter((b) => b.type === req.query.type);
@@ -277,10 +290,16 @@ router.get("/", requireUser, requireAdmin, async (req, res, next) => {
 // GET /bookings/:id: chủ đơn hoặc admin
 router.get("/:id", requireUser, async (req, res, next) => {
   try {
-    const doc = await bookings.doc(req.params.id).get();
+    const ref = bookings.doc(req.params.id);
+    let doc = await ref.get();
     if (!doc.exists) throw new HttpError(404, "Không tìm thấy đơn.");
     if (doc.get("userId") !== req.user.uid && req.user.role !== "admin") {
       throw new HttpError(403, "Bạn không xem được đơn này.");
+    }
+    // Màn QR hỏi đơn này liên tục: chỉ kiểm tra hạn của đúng đơn này
+    if (isExpired(doc.data())) {
+      await expireOne(ref);
+      doc = await ref.get();
     }
     res.json(toJson(doc));
   } catch (e) {
@@ -312,20 +331,33 @@ function transition(id, action) {
           : "Chỉ hủy được đơn đã duyệt.",
       );
     }
-    tx.update(ref, {
-      status: "cancelled",
-      cancelType: action === "reject" ? "rejected" : "cancelled", decidedAt: FieldValue.serverTimestamp(),
-    });
-    // Mở lại khung giờ
-    (b.lockIds || []).forEach((lid) => tx.delete(locks.doc(lid)));
-    // Trả lại suất giải
-    if (b.type === "tournament" && b.tournamentId) {
-      tx.update(tournamentsCol.doc(b.tournamentId), {
-        left: FieldValue.increment(1),
-      });
-    }
+    release(tx, ref, b, action === "reject" ? "rejected" : "cancelled");
   });
 }
+
+// PATCH /bookings/:id/claim-paid: khách bấm "Tôi đã thanh toán".
+// Đơn được giữ chỗ tiếp (không tự hủy) cho tới khi admin đối soát sao kê.
+router.patch("/:id/claim-paid", requireUser, async (req, res, next) => {
+  try {
+    const ref = bookings.doc(req.params.id);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn.");
+      const b = snap.data();
+      if (b.userId !== req.user.uid) {
+        throw new HttpError(403, "Bạn không sửa được đơn này.");
+      }
+      if (b.status === "cancelled") {
+        throw new HttpError(409, "Đơn đã hết hạn giữ chỗ hoặc đã bị hủy.");
+      }
+      if (b.status !== "pending" || b.claimedAt) return;
+      tx.update(ref, { claimedAt: FieldValue.serverTimestamp() });
+    });
+    res.json(toJson(await ref.get()));
+  } catch (e) {
+    next(e);
+  }
+});
 
 // PATCH /bookings/:id/paid: admin tự đánh dấu đã nhận đủ tiền (đơn chuyển khoản).
 // Nhận tiền rồi mới duyệt: đơn đang chờ thì chuyển luôn sang Đã duyệt.

@@ -8,7 +8,7 @@ class Booking {
   final String userPhone;
   final String status; // pending | approved | cancelled
   final String statusLabel; // Chờ duyệt | Đã duyệt | Đã hủy
-  final String? cancelType; // rejected | cancelled
+  final String? cancelType; // rejected | cancelled | expired
   final String pay; // ck | tt
   final String paymentStatus; // unpaid | received | mismatch (chỉ đơn chuyển khoản)
   final int total;
@@ -89,8 +89,14 @@ class Booking {
       ? 'Lệch số tiền'
       : 'Chưa nhận tiền';
 
-  String get cancelReason =>
-      cancelType == 'rejected' ? 'Bị từ chối' : 'Bị hủy sau khi đã duyệt';
+  /// Hủy tự động vì quá 5 phút chưa chuyển khoản.
+  bool get isExpired => cancelType == 'expired';
+
+  String get cancelReason => switch (cancelType) {
+    'rejected' => 'Bị từ chối',
+    'expired' => 'Hết hạn giữ chỗ',
+    _ => 'Bị hủy sau khi đã duyệt',
+  };
 
   static List<int> _ints(dynamic v) =>
       List<int>.from((v ?? const []).map((e) => (e as num).toInt()));
