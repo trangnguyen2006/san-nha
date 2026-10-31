@@ -121,7 +121,7 @@ class _AdminVenuesScreenState extends State<AdminVenuesScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (_, i) => _card(list[i]),
             ),
     );

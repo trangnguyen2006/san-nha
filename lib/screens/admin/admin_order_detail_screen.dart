@@ -18,7 +18,7 @@ class AdminOrderDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: MockData.adminRevision,
-      builder: (context, _, __) {
+      builder: (context, _, _) {
         final o = order;
         final kind = o.isCourt ? 'Đặt sân · ${o.modeText}' : 'Giải đấu · ${o.sport.label}';
         Widget? footer;
