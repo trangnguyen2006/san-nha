@@ -7,9 +7,10 @@ import '../../../services/payment_service.dart';
 import '../../../widgets/cards.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
+import '../orders/admin_order_detail_screen.dart';
 
 /// Module D (Công) – Giao dịch SePay không khớp: tiền vào mà không gắn được đơn
-/// (không có mã, sai mã, đơn đã hủy...). Chỉ để xem, admin tự liên hệ hoàn tiền.
+/// (không có mã, sai mã, chuyển vào đơn đã hủy...). Chỉ để xem, admin tự liên hệ hoàn tiền.
 class SepayUnmatchedScreen extends StatefulWidget {
   const SepayUnmatchedScreen({super.key});
 
@@ -66,8 +67,12 @@ class _SepayUnmatchedScreenState extends State<SepayUnmatchedScreen> {
     );
   }
 
+  /// Dòng có đơn (chuyển vào đơn đã hủy, trả trùng...) bấm vào xem chi tiết đơn
+  /// để biết tên, SĐT khách mà liên hệ hoàn tiền. Không có đơn thì chỉ xem.
   Widget _row(SepayTransaction t) {
+    final id = t.bookingId;
     return AppCard(
+      onTap: id == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => AdminOrderDetailScreen.byId(id))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -81,7 +86,12 @@ class _SepayUnmatchedScreenState extends State<SepayUnmatchedScreen> {
           MetaLine(icon: Icons.account_balance_outlined, text: t.gateway.isEmpty ? '–' : t.gateway),
           MetaLine(icon: Icons.schedule, text: _time(t.transactionDate)),
           const SizedBox(height: 6),
-          Text(t.resultLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.red)),
+          Row(
+            children: [
+              Expanded(child: Text(t.resultLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.red))),
+              if (id != null) const Text('Xem đơn ›', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.darkGreen)),
+            ],
+          ),
         ],
       ),
     );
