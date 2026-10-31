@@ -77,7 +77,7 @@ class _SepayUnmatchedScreenState extends State<SepayUnmatchedScreen> {
               Text(formatMoney(t.amount), style: AppStyles.price.copyWith(fontSize: 15)),
             ],
           ),
-          if (t.content.isNotEmpty) MetaLine(icon: Icons.notes, text: t.content),
+          MetaLine(icon: Icons.notes, text: t.content.isEmpty ? 'Không có nội dung' : t.content),
           MetaLine(icon: Icons.account_balance_outlined, text: t.gateway.isEmpty ? '–' : t.gateway),
           MetaLine(icon: Icons.schedule, text: _time(t.transactionDate)),
           const SizedBox(height: 6),
