@@ -37,9 +37,26 @@ Future<Booking?> _run(BuildContext context, Future<Booking> Function() call, Str
   }
 }
 
-/// Trả về đơn sau khi duyệt, null nếu lỗi.
-Future<Booking?> approveBooking(BuildContext context, Booking b) =>
-    _run(context, () => _service.approve(b.id), 'Đã duyệt đơn ${b.code}');
+/// Trả về đơn sau khi duyệt, null nếu lỗi hoặc admin không xác nhận.
+/// Đơn chuyển khoản chưa nhận đủ tiền phải xác nhận trước (SePay chưa báo tiền vào).
+Future<Booking?> approveBooking(BuildContext context, Booking b) async {
+  if (b.isTransfer && !b.isPaid) {
+    final mismatch = b.paymentStatus == 'mismatch' && b.paidAmount != null;
+    final ok = await showConfirmDialog(
+      context,
+      title: mismatch ? 'Lệch số tiền, vẫn duyệt?' : 'Chưa nhận tiền, vẫn duyệt?',
+      message: mismatch
+          ? 'Khách chuyển ${formatMoney(b.paidAmount!)}, đơn ${b.code} cần ${formatMoney(b.total)}. '
+              'Chỉ duyệt khi bạn đã thống nhất với khách.'
+          : 'Đơn ${b.code} chọn chuyển khoản nhưng chưa ghi nhận tiền vào. '
+              'Nếu khách đã chuyển mà hệ thống sót, hãy dùng "Đánh dấu đã nhận tiền".',
+      confirmText: 'Vẫn duyệt',
+      icon: Icons.warning_amber_rounded,
+    );
+    if (!ok || !context.mounted) return null;
+  }
+  return _run(context, () => _service.approve(b.id), 'Đã duyệt đơn ${b.code}');
+}
 
 Future<Booking?> rejectBooking(BuildContext context, Booking b) async {
   final ok = await showConfirmDialog(

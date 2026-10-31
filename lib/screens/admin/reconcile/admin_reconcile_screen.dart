@@ -12,6 +12,7 @@ import '../../../widgets/cards.dart';
 import '../../../widgets/headers.dart';
 import '../orders/admin_order_detail_screen.dart';
 import '../widgets/booking_actions.dart';
+import 'sepay_unmatched_screen.dart';
 
 /// Module D (Công) – Đối soát chuyển khoản.
 /// Admin tải file sao kê .xlsx (Thời gian · Số tiền · Nội dung · Mã giao dịch),
@@ -95,10 +96,18 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const NoteBox(
-          text: 'Tải sao kê ngân hàng dạng .xlsx. Hệ thống tìm mã đơn SN… trong nội dung chuyển khoản, '
-              'so số tiền với đơn: khớp đúng tiền thì tự duyệt đơn, lệch tiền thì đánh dấu để bạn kiểm tra.',
+          text: 'Tiền chuyển khoản được SePay tự xác nhận. Chỉ tải sao kê khi nghi bị sót giao dịch. '
+              'Đơn đã nhận tiền trước đó sẽ không bị tính hai lần.',
         ),
         const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SepayUnmatchedScreen())),
+          icon: const Icon(Icons.receipt_long_outlined, size: 18),
+          label: const Text('Giao dịch SePay không khớp'),
+        ),
+        const SizedBox(height: 16),
+        const Text('Đối soát bù bằng sao kê', style: AppStyles.section),
+        const SizedBox(height: 8),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
