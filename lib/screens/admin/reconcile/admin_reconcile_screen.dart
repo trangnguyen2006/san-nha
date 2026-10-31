@@ -115,7 +115,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
               const Text('File sao kê cần có 4 cột', style: AppStyles.section),
               const SizedBox(height: 6),
               for (final c in const [
-                'Thời gian',
+                'Thời gian (phải đúng ngày khách đặt đơn)',
                 'Số tiền',
                 'Nội dung (có mã đơn SN…, khách quét QR là tự điền)',
                 'Mã giao dịch',
@@ -152,7 +152,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
 
   // ------------------------------------------------------------ Kết quả
 
-  static const _skipKeys = ['no_code', 'not_transfer', 'cancelled', 'duplicate'];
+  static const _skipKeys = ['no_code', 'not_transfer', 'cancelled', 'duplicate', 'wrong_date', 'no_date'];
 
   Widget _resultView(ImportResult r) {
     final s = r.summary;
@@ -173,6 +173,14 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
             _tile('Bỏ qua', skipped, BadgeKind.muted),
           ],
         ),
+        if ((s['wrong_date'] ?? 0) + (s['no_date'] ?? 0) > 0) ...[
+          const SizedBox(height: 10),
+          NoteBox(
+            kind: NoteKind.warn,
+            text: '${(s['wrong_date'] ?? 0) + (s['no_date'] ?? 0)} giao dịch không đúng ngày khách đặt đơn '
+                'hoặc không đọc được ngày, chưa ghi vào đơn. Kiểm tra lại rồi xử lý tay.',
+          ),
+        ],
         if (r.matched > 0) ...[
           const SizedBox(height: 10),
           NoteBox(text: '${r.matched} đơn khớp đúng tiền đã được ghi nhận đã nhận tiền và tự duyệt.'),
@@ -226,6 +234,8 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
         'cancelled' => ('Đơn đã hủy', BadgeKind.no),
         'duplicate' => ('Đã nhận trước', BadgeKind.muted),
         'not_transfer' => ('Đơn trả trực tiếp', BadgeKind.muted),
+        'wrong_date' => ('Sai ngày', BadgeKind.no),
+        'no_date' => ('Không rõ ngày', BadgeKind.no),
         _ => ('Bỏ qua', BadgeKind.muted),
       };
 
@@ -246,6 +256,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
                 Text(row.code ?? 'Không có mã đơn', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppStyles.muted),
+                if (row.time.isNotEmpty) Text(row.time, style: AppStyles.muted),
               ],
             ),
           ),
