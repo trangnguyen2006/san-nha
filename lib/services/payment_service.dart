@@ -42,9 +42,34 @@ class ImportResult {
   int get mismatch => summary['mismatch'] ?? 0;
 }
 
-/// API đối soát thanh toán (admin).
+/// Tài khoản nhận tiền chuyển khoản (SePay theo dõi tài khoản này).
+class BankInfo {
+  final String bank; // tên viết tắt theo VietQR, vd MBBank
+  final String accountNumber;
+  final String accountName;
+
+  BankInfo.fromJson(Map<String, dynamic> d)
+      : bank = d['bank'] ?? '',
+        accountNumber = d['accountNumber'] ?? '',
+        accountName = d['accountName'] ?? '';
+
+  /// Ảnh VietQR điền sẵn số tiền và nội dung (mã đơn SN…).
+  String qrUrl({required int amount, required String content}) =>
+      Uri.https('vietqr.app', '/img', {
+        'acc': accountNumber,
+        'bank': bank,
+        'amount': '$amount',
+        'des': content,
+      }).toString();
+}
+
+/// API thanh toán: tài khoản nhận tiền (khách), đối soát (admin).
 class PaymentService {
   final _api = ApiClient.instance;
+
+  /// Tài khoản nhận tiền để hiện mã QR chuyển khoản.
+  Future<BankInfo> getBankInfo() async =>
+      BankInfo.fromJson(asMap(await _api.get('/payments/bank-info', auth: true)));
 
   /// Tải file sao kê .xlsx lên, nhận lại kết quả khớp từng dòng.
   Future<ImportResult> importStatement(

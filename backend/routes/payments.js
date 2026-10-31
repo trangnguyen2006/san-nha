@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const express = require("express");
 const multer = require("multer");
 const ExcelJS = require("exceljs");
@@ -179,5 +180,109 @@ router.post(
     }
   },
 );
+
+// ================= SEPAY =================
+
+const sepayEvents = db.collection("sepayTransactions");
+
+/** So sánh chuỗi bí mật với thời gian cố định (không dò được key qua độ trễ). */
+function sameSecret(a, b) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+/** Mã đơn SN + 7 số: lấy từ "code" SePay đã tách, không có thì tìm trong nội dung. */
+function sepayCode(t) {
+  for (const s of [t.code, t.content]) {
+    const m = typeof s === "string" ? s.toUpperCase().match(/SN\d{7}/) : null;
+    if (m) return m[0];
+  }
+  return null;
+}
+
+// POST /payments/sepay-webhook: SePay gọi khi tài khoản có tiền vào.
+// Xác thực bằng header "Authorization: Apikey <SEPAY_API_KEY>".
+// Đã nhận thì luôn trả {"success": true} (kể cả giao dịch bỏ qua) để SePay không gửi lại.
+router.post("/sepay-webhook", async (req, res, next) => {
+  try {
+    const key = process.env.SEPAY_API_KEY;
+    if (!key || !sameSecret(req.get("authorization") || "", `Apikey ${key}`)) {
+      throw new HttpError(401, "Sai API key.");
+    }
+    const t = req.body;
+    if (!Number.isInteger(t.id) || !Number.isInteger(t.transferAmount)) {
+      throw new HttpError(400, "Dữ liệu webhook không hợp lệ.");
+    }
+    const code = sepayCode(t);
+
+    const result = await db.runTransaction(async (tx) => {
+      // SePay gửi lại cùng giao dịch (lỗi mạng, gửi tay): id giữ nguyên -> bỏ qua
+      const evRef = sepayEvents.doc(String(t.id));
+      if ((await tx.get(evRef)).exists) return "replayed";
+
+      let b = null;
+      if (t.transferType === "in" && code) {
+        const snap = await tx.get(bookings.where("code", "==", code).limit(1));
+        if (!snap.empty) b = { ref: snap.docs[0].ref, data: snap.docs[0].data() };
+      }
+
+      // Cùng quy tắc với đối soát sao kê ở trên
+      let result;
+      if (t.transferType !== "in") result = "not_in";
+      else if (!code) result = "no_code";
+      else if (!b) result = "not_found";
+      else if (b.data.pay !== "ck") result = "not_transfer";
+      else if (b.data.status === "cancelled") result = "cancelled";
+      else if (b.data.paymentStatus === "received") result = "duplicate";
+      else if (t.transferAmount === b.data.total) result = "matched";
+      else result = "mismatch";
+
+      if (result === "matched" || result === "mismatch") {
+        tx.update(b.ref, {
+          paymentStatus: result === "matched" ? "received" : "mismatch",
+          paidAmount: t.transferAmount,
+          paymentRef: t.referenceCode || String(t.id),
+          paymentNote: t.content || "",
+          paidAt: FieldValue.serverTimestamp(),
+          // Khớp đúng tiền thì tự duyệt đơn đang chờ; lệch tiền vẫn duyệt tay
+          ...(result === "matched" && b.data.status === "pending"
+            ? { status: "approved", decidedAt: FieldValue.serverTimestamp() }
+            : {}),
+        });
+      }
+
+      // Lưu lịch sử để admin tra lại và để chống xử lý trùng
+      tx.create(evRef, {
+        code,
+        amount: t.transferAmount,
+        gateway: t.gateway || "",
+        ref: t.referenceCode || "",
+        transactionDate: t.transactionDate || "",
+        bookingId: b ? b.ref.id : null,
+        result,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return result;
+    });
+
+    res.json({ success: true, result });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// GET /payments/bank-info: tài khoản nhận tiền để app tạo mã VietQR.
+router.get("/bank-info", requireUser, (req, res, next) => {
+  const { SEPAY_BANK, SEPAY_ACCOUNT_NUMBER, SEPAY_ACCOUNT_NAME } = process.env;
+  if (!SEPAY_BANK || !SEPAY_ACCOUNT_NUMBER) {
+    return next(new HttpError(503, "Chưa cấu hình tài khoản nhận tiền."));
+  }
+  res.json({
+    bank: SEPAY_BANK,
+    accountNumber: SEPAY_ACCOUNT_NUMBER,
+    accountName: SEPAY_ACCOUNT_NAME || "",
+  });
+});
 
 module.exports = router;
