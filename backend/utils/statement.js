@@ -45,10 +45,39 @@ function toAmount(v) {
 function toText(v) {
   v = cellValue(v);
   if (v instanceof Date) {
+    // Ô ngày của ExcelJS mang đúng giờ ghi trong ô dưới dạng UTC: đọc bằng getUTC* để
+    // không bị lệch múi giờ của máy chạy server.
     const p = (n) => String(n).padStart(2, '0');
-    return `${p(v.getDate())}/${p(v.getMonth() + 1)}/${v.getFullYear()} ${p(v.getHours())}:${p(v.getMinutes())}`;
+    return `${p(v.getUTCDate())}/${p(v.getUTCMonth() + 1)}/${v.getUTCFullYear()} ${p(v.getUTCHours())}:${p(v.getUTCMinutes())}`;
   }
   return v === null || v === undefined ? '' : String(v).trim();
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** Ghép ngày 'YYYY-MM-DD', sai ngày (vd 31/02) thì trả về null. */
+function dayKeyOf(y, m, d) {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+/**
+ * Ngày giao dịch dạng 'YYYY-MM-DD' (theo giờ ghi trên sao kê), không đọc được thì null.
+ * Ô ngày của Excel: ExcelJS trả về Date mang đúng giờ ghi trong ô dưới dạng UTC.
+ * Ô chữ: "31/10/2026 11:05", "31-10-2026", "2026-10-31 11:05:00".
+ */
+function toDay(v) {
+  v = cellValue(v);
+  if (v instanceof Date) {
+    return isNaN(v) ? null : dayKeyOf(v.getUTCFullYear(), v.getUTCMonth() + 1, v.getUTCDate());
+  }
+  const s = String(v ?? '').trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return dayKeyOf(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if (m) return dayKeyOf(+m[3], +m[2], +m[1]);
+  return null;
 }
 
 /** Tìm dòng tiêu đề trong 20 dòng đầu: phải có ít nhất cột Số tiền và Nội dung. */
@@ -95,6 +124,7 @@ function readStatement(grid) {
     out.push({
       row: r + 1, // số dòng như trong Excel (giả sử grid bắt đầu từ dòng 1)
       time: cols.time !== undefined ? toText(line[cols.time]) : '',
+      day: cols.time !== undefined ? toDay(line[cols.time]) : null, // 'YYYY-MM-DD' hoặc null
       amount,
       content,
       ref: cols.ref !== undefined ? toText(line[cols.ref]) : '',
@@ -104,4 +134,4 @@ function readStatement(grid) {
   return out;
 }
 
-module.exports = { readStatement, cellValue };
+module.exports = { readStatement, cellValue, toDay };
