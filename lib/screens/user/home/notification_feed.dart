@@ -114,6 +114,8 @@ class NotificationFeed {
       title = '$what đã được duyệt';
     } else if (b.cancelType == 'rejected') {
       title = '$what bị từ chối';
+    } else if (b.isExpired) {
+      title = '$what đã hết hạn giữ chỗ';
     } else {
       title = '$what đã bị hủy';
     }

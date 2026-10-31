@@ -137,6 +137,11 @@ class BookingService {
   Future<Booking> getOne(String id) async =>
       Booking.fromJson(asMap(await _api.get('/bookings/$id', auth: true)));
 
+  /// Khách báo đã chuyển khoản: server giữ chỗ tiếp, không tự hủy sau 5 phút.
+  Future<Booking> claimPaid(String id) async => Booking.fromJson(
+    asMap(await _api.patch('/bookings/$id/claim-paid', auth: true)),
+  );
+
   // ================= ADMIN =================
 
   /// Mọi đơn. status: pending | approved | cancelled; type: court | tournament.

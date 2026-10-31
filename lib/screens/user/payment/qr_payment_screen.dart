@@ -83,6 +83,15 @@ class _QrPaymentScreenState extends State<QrPaymentScreen> {
     }
   }
 
+  /// Bấm "Tôi đã thanh toán": báo server để đơn không bị tự hủy khi hết 5 phút.
+  /// Lỗi mạng thì vẫn sang màn sau, admin đối soát sao kê như thường.
+  Future<void> _claimPaid() async {
+    try {
+      _b = await BookingService().claimPaid(_b.id);
+    } catch (_) {}
+    if (mounted) _done();
+  }
+
   void _done() {
     _poll?.cancel();
     _timer?.cancel();
@@ -172,7 +181,7 @@ class _QrPaymentScreenState extends State<QrPaymentScreen> {
             ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: _done,
+            onPressed: expired || mismatch ? _done : _claimPaid,
             child: Text(expired || mismatch ? 'Xem đơn của tôi' : 'Tôi đã thanh toán'),
           ),
         ],

@@ -94,7 +94,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         : b.isCancelled
             ? (b.cancelType == 'rejected'
                 ? (b.isCourt ? 'Đơn bị từ chối' : 'Đăng ký bị từ chối')
-                : (b.isCourt ? 'Đơn đã bị hủy' : 'Đăng ký đã bị hủy'))
+                : b.isExpired
+                    ? 'Hết hạn giữ chỗ'
+                    : (b.isCourt ? 'Đơn đã bị hủy' : 'Đăng ký đã bị hủy'))
             : 'Đang chờ duyệt';
     final contact = _phone == null ? 'liên hệ chủ sân' : 'gọi $_phone';
 
@@ -129,7 +131,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           if (b.isCancelled)
             NoteBox(
               kind: NoteKind.bad,
-              text: '${b.cancelType == 'rejected' ? 'Chủ sân đã từ chối đơn này.' : 'Chủ sân đã hủy đơn này.'} '
+              text: '${b.cancelType == 'rejected' ? 'Chủ sân đã từ chối đơn này.' : b.isExpired ? 'Đơn tự hủy vì quá 5 phút chưa thanh toán.' : 'Chủ sân đã hủy đơn này.'} '
                   '${b.isTransfer ? 'Nếu bạn đã chuyển khoản,' : 'Cần hỗ trợ,'} $contact kèm mã ${b.code}.',
             )
           else if (b.isPending)
