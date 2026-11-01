@@ -56,8 +56,10 @@ class LogoBox extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(size * 0.32)),
-      child: Icon(Icons.location_on_outlined, color: AppColors.darkGreen, size: size * 0.5),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.32)),
+      clipBehavior: Clip.antiAlias,
+      // Ngôi nhà trong logo Sân Nhà (assets/logo_mark.png, nền trắng)
+      child: Image.asset('assets/logo_mark.png', fit: BoxFit.cover),
     );
   }
 }
