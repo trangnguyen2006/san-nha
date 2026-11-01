@@ -207,64 +207,76 @@ class _HomeScreenState extends State<HomeScreen> {
     final customer = (me != null && !me.isAdmin) ? me : null;
     final d = DateTime.now();
     return GreenHeader(
-      child: Row(
-        children: [
-          const LogoBox(),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${weekdayLong(d)}, ${formatDate(d)}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+      // Logo cao đúng bằng khối chữ bên cạnh: từ dòng ngày đến hàng nút Đăng nhập / lời chào
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AspectRatio(aspectRatio: 1, child: LogoBox()),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${weekdayLong(d)}, ${formatDate(d)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                if (customer != null)
-                  Text.rich(
-                    TextSpan(
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                  const SizedBox(height: 8),
+                  if (customer != null)
+                    Text.rich(
+                      TextSpan(
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                        children: [
+                          const TextSpan(text: 'Xin chào, '),
+                          TextSpan(
+                            text: customer.name,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Row(
                       children: [
-                        const TextSpan(text: 'Xin chào, '),
-                        TextSpan(
-                          text: customer.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        _headerButton(
+                          'Đăng nhập',
+                          true,
+                          () => Navigator.pushNamed(context, AppRoutes.login),
+                        ),
+                        const SizedBox(width: 8),
+                        _headerButton(
+                          'Đăng ký',
+                          false,
+                          () =>
+                              Navigator.pushNamed(context, AppRoutes.register),
                         ),
                       ],
                     ),
-                  )
-                else
-                  Row(
-                    children: [
-                      _headerButton(
-                        'Đăng nhập',
-                        true,
-                        () => Navigator.pushNamed(context, AppRoutes.login),
-                      ),
-                      const SizedBox(width: 8),
-                      _headerButton(
-                        'Đăng ký',
-                        false,
-                        () => Navigator.pushNamed(context, AppRoutes.register),
-                      ),
-                    ],
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          _circleButton(
-            icon: Icons.notifications_none,
-            badge: unread,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-            ).then((_) => setState(() {})),
-          ),
-        ],
+            Center(
+              child: _circleButton(
+                icon: Icons.notifications_none,
+                badge: unread,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                ).then((_) => setState(() {})),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

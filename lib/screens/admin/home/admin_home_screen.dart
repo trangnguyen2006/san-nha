@@ -102,38 +102,44 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Widget _header(String name) {
     final d = DateTime.now();
     return GreenHeader(
-      child: Row(
-        children: [
-          const LogoBox(),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${weekdayLong(d)}, ${formatDate(d)}', style: const TextStyle(color: Colors.white, fontSize: 13)),
-                const SizedBox(height: 8),
-                const Text.rich(TextSpan(style: TextStyle(color: Colors.white, fontSize: 14), children: [
-                  TextSpan(text: 'Xin chào, '),
-                  TextSpan(text: 'Admin', style: TextStyle(fontWeight: FontWeight.w700)),
-                ])),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: widget.onOpenAccount,
-            child: Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withAlpha(36),
-                border: Border.all(color: Colors.white.withAlpha(180), width: 2),
+      // Logo cao đúng bằng khối chữ bên cạnh (dòng ngày + lời chào)
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AspectRatio(aspectRatio: 1, child: LogoBox()),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${weekdayLong(d)}, ${formatDate(d)}', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  const Text.rich(TextSpan(style: TextStyle(color: Colors.white, fontSize: 14), children: [
+                    TextSpan(text: 'Xin chào, '),
+                    TextSpan(text: 'Admin', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ])),
+                ],
               ),
-              child: Text(initialsOf(name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             ),
-          ),
-        ],
+            Center(
+              child: GestureDetector(
+                onTap: widget.onOpenAccount,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withAlpha(36),
+                    border: Border.all(color: Colors.white.withAlpha(180), width: 2),
+                  ),
+                  child: Text(initialsOf(name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
