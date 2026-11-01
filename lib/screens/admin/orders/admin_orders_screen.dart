@@ -75,7 +75,6 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         children: [
           GreenTitleHeader(
             title: 'Đơn đặt',
-            subtitle: 'Duyệt, từ chối và theo dõi đơn của khách',
             showBack: widget.showBack,
             action: HeaderActionButton(
               label: 'Đối soát',

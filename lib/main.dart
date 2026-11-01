@@ -11,10 +11,37 @@ import 'widgets/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  // Mở app: khách giữ đăng nhập, admin bị đăng xuất -> luôn mở ở Trang chủ khách.
-  await Session.startup();
+  // Màn hình chờ (logo có chữ) hiện trong lúc khởi động, ít nhất 1 giây để kịp nhìn thấy
+  runApp(const _SplashApp());
+  await Future.wait([
+    () async {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      // Mở app: khách giữ đăng nhập, admin bị đăng xuất -> luôn mở ở Trang chủ khách.
+      await Session.startup();
+    }(),
+    Future.delayed(const Duration(seconds: 1)),
+  ]);
   runApp(const MyApp());
+}
+
+/// Màn hình chờ: logo Sân Nhà đầy đủ (có chữ) giữa nền trắng.
+class _SplashApp extends StatelessWidget {
+  const _SplashApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          // Ảnh có lề trắng rộng (hình chỉ ~44% khung) nên phóng 1,4 lần bề ngang màn hình:
+          // lề trắng tràn ra ngoài (trùng nền), logo chiếm ~62% bề ngang
+          child: FractionallySizedBox(widthFactor: 1.4, child: Image.asset('assets/logo.png')),
+        ),
+      ),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
