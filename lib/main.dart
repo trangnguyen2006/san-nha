@@ -35,7 +35,9 @@ class _SplashApp extends StatelessWidget {
       home: Scaffold(
         backgroundColor: Colors.white,
         body: Center(
-          child: FractionallySizedBox(widthFactor: 0.7, child: Image.asset('assets/logo.png')),
+          // Ảnh có lề trắng rộng (hình chỉ ~44% khung) nên phóng 1,4 lần bề ngang màn hình:
+          // lề trắng tràn ra ngoài (trùng nền), logo chiếm ~62% bề ngang
+          child: FractionallySizedBox(widthFactor: 1.4, child: Image.asset('assets/logo.png')),
         ),
       ),
     );
