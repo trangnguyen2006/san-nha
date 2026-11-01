@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
-import '../../../mock/mock_data.dart';
 import '../../../models/booking.dart';
 import '../../../widgets/cards.dart';
 import '../../../widgets/form_widgets.dart';
@@ -14,9 +13,6 @@ import 'qr_payment_screen.dart';
 /// Bấm Tiếp tục mới gửi đơn lên server (BookingService) để có mã SN thật:
 /// chuyển khoản -> màn QR với mã đó, trực tiếp -> màn Gửi yêu cầu.
 class PaymentScreen extends StatefulWidget {
-  /// Đăng ký giải từ màn Chi tiết giải (Module B) – còn truyền MockOrder.
-  PaymentScreen({super.key, required MockOrder order}) : draft = OrderDraft.fromMock(order);
-
   const PaymentScreen.draft({super.key, required this.draft});
 
   final OrderDraft draft;
