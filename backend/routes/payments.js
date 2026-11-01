@@ -37,6 +37,8 @@ function receiveFile(req, res, next) {
 const RESULT_LABEL = {
   matched: "Khớp, đã nhận tiền và duyệt đơn",
   mismatch: "Lệch số tiền",
+  wrong_date: "Sai ngày chuyển khoản",
+  no_date: "Không đọc được ngày giao dịch",
   not_found: "Không có đơn này",
   no_code: "Không có mã đơn, bỏ qua",
   not_transfer: "Đơn chọn thanh toán trực tiếp",
@@ -74,6 +76,12 @@ async function findBookingsByCode(codes) {
     );
   }
   return map;
+}
+
+/** Ngày tạo đơn theo giờ Việt Nam (UTC+7), dạng 'YYYY-MM-DD'. */
+function bookingDay(b) {
+  const t = b.createdAt && b.createdAt.toDate ? b.createdAt.toDate() : null;
+  return t ? new Date(t.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10) : null;
 }
 
 /** Ghi một dòng sao kê vào đơn. Trả về kết quả cuối (theo trạng thái đơn lúc ghi). */
@@ -141,12 +149,14 @@ router.post(
         else if (b.data.status === "cancelled") result = "cancelled";
         else if (seen.has(r.code) || b.data.paymentStatus === "received")
           result = "duplicate";
+        // Ngày chuyển khoản phải đúng ngày tạo đơn, không đọc được ngày thì không ghi
+        else if (!r.day) result = "no_date";
+        else if (r.day !== bookingDay(b.data)) result = "wrong_date";
         else if (r.amount === b.data.total) result = "matched";
         else result = "mismatch";
 
-        if (r.code) seen.add(r.code);
-
         if (result === "matched" || result === "mismatch") {
+          seen.add(r.code); // chỉ dòng đã ghi vào đơn mới chặn dòng trùng mã phía sau
           updates.push({ index, ref: b.ref, row: r });
         }
 

@@ -12,6 +12,7 @@ import '../../../widgets/cards.dart';
 import '../../../widgets/headers.dart';
 import '../orders/admin_order_detail_screen.dart';
 import '../widgets/booking_actions.dart';
+import 'sepay_unmatched_screen.dart';
 
 /// Module D (Công) – Đối soát chuyển khoản.
 /// Admin tải file sao kê .xlsx (Thời gian · Số tiền · Nội dung · Mã giao dịch),
@@ -95,10 +96,18 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const NoteBox(
-          text: 'Tải sao kê ngân hàng dạng .xlsx. Hệ thống tìm mã đơn SN… trong nội dung chuyển khoản, '
-              'so số tiền với đơn: khớp đúng tiền thì tự duyệt đơn, lệch tiền thì đánh dấu để bạn kiểm tra.',
+          text: 'Tiền chuyển khoản được SePay tự xác nhận. Chỉ tải sao kê khi nghi bị sót giao dịch. '
+              'Đơn đã nhận tiền trước đó sẽ không bị tính hai lần.',
         ),
         const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SepayUnmatchedScreen())),
+          icon: const Icon(Icons.receipt_long_outlined, size: 18),
+          label: const Text('Giao dịch SePay không khớp'),
+        ),
+        const SizedBox(height: 16),
+        const Text('Đối soát bù bằng sao kê', style: AppStyles.section),
+        const SizedBox(height: 8),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,7 +115,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
               const Text('File sao kê cần có 4 cột', style: AppStyles.section),
               const SizedBox(height: 6),
               for (final c in const [
-                'Thời gian',
+                'Thời gian (phải đúng ngày khách đặt đơn)',
                 'Số tiền',
                 'Nội dung (có mã đơn SN…, khách quét QR là tự điền)',
                 'Mã giao dịch',
@@ -143,7 +152,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
 
   // ------------------------------------------------------------ Kết quả
 
-  static const _skipKeys = ['no_code', 'not_transfer', 'cancelled', 'duplicate'];
+  static const _skipKeys = ['no_code', 'not_transfer', 'cancelled', 'duplicate', 'wrong_date', 'no_date'];
 
   Widget _resultView(ImportResult r) {
     final s = r.summary;
@@ -164,6 +173,14 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
             _tile('Bỏ qua', skipped, BadgeKind.muted),
           ],
         ),
+        if ((s['wrong_date'] ?? 0) + (s['no_date'] ?? 0) > 0) ...[
+          const SizedBox(height: 10),
+          NoteBox(
+            kind: NoteKind.warn,
+            text: '${(s['wrong_date'] ?? 0) + (s['no_date'] ?? 0)} giao dịch không đúng ngày khách đặt đơn '
+                'hoặc không đọc được ngày, chưa ghi vào đơn. Kiểm tra lại rồi xử lý tay.',
+          ),
+        ],
         if (r.matched > 0) ...[
           const SizedBox(height: 10),
           NoteBox(text: '${r.matched} đơn khớp đúng tiền đã được ghi nhận đã nhận tiền và tự duyệt.'),
@@ -217,6 +234,8 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
         'cancelled' => ('Đơn đã hủy', BadgeKind.no),
         'duplicate' => ('Đã nhận trước', BadgeKind.muted),
         'not_transfer' => ('Đơn trả trực tiếp', BadgeKind.muted),
+        'wrong_date' => ('Sai ngày', BadgeKind.no),
+        'no_date' => ('Không rõ ngày', BadgeKind.no),
         _ => ('Bỏ qua', BadgeKind.muted),
       };
 
@@ -237,6 +256,7 @@ class _AdminReconcileScreenState extends State<AdminReconcileScreen> {
                 Text(row.code ?? 'Không có mã đơn', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppStyles.muted),
+                if (row.time.isNotEmpty) Text(row.time, style: AppStyles.muted),
               ],
             ),
           ),

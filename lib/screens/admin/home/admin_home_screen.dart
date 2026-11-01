@@ -182,7 +182,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            _reconcileCard(all.where(isUnpaidTransfer).length),
+            _reconcileCard(all.where((b) => b.isPending && b.paymentStatus == 'mismatch').length),
             const SizedBox(height: 18),
             Row(
               children: [
@@ -211,11 +211,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ];
   }
 
-  /// Thẻ mở màn Đối soát chuyển khoản.
-  Widget _reconcileCard(int unpaid) {
+  /// Thẻ mở màn Đối soát chuyển khoản. SePay đã tự xác nhận tiền, nên chỉ đếm
+  /// đơn lệch số tiền (việc admin phải xử lý); có đơn lệch thì thẻ nổi màu cam.
+  Widget _reconcileCard(int mismatch) {
+    final warn = mismatch > 0;
     return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AppColors.border)),
+      color: warn ? AppColors.amberBg : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: warn ? AppColors.amberBorder : AppColors.border),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminReconcileScreen())),
@@ -226,8 +231,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: AppColors.lightGreen, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.upload_file, color: AppColors.darkGreen, size: 20),
+                decoration: BoxDecoration(color: warn ? Colors.white : AppColors.lightGreen, borderRadius: BorderRadius.circular(10)),
+                child: Icon(warn ? Icons.warning_amber_rounded : Icons.upload_file, color: warn ? AppColors.amber : AppColors.darkGreen, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -237,8 +242,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     const Text('Đối soát chuyển khoản', style: AppStyles.section),
                     const SizedBox(height: 2),
                     Text(
-                      unpaid == 0 ? 'Mọi đơn chuyển khoản đã nhận tiền' : '$unpaid đơn chuyển khoản chưa nhận tiền',
-                      style: AppStyles.muted,
+                      warn ? '$mismatch đơn lệch số tiền cần xử lý' : 'Không có đơn lệch tiền',
+                      style: warn ? const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.amber) : AppStyles.muted,
                     ),
                   ],
                 ),

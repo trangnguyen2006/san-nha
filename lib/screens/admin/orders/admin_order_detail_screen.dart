@@ -243,7 +243,11 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
           ),
         if (b.isCancelled)
           Text(
-            '${b.cancelType == 'rejected' ? 'Đơn bị từ chối khi đang chờ duyệt.' : 'Đơn bị hủy sau khi đã duyệt.'} Không còn thao tác.',
+            '${switch (b.cancelType) {
+              'rejected' => 'Đơn bị từ chối khi đang chờ duyệt.',
+              'expired' => 'Đơn tự hủy vì khách không chuyển khoản trong thời gian giữ chỗ.',
+              _ => 'Đơn bị hủy sau khi đã duyệt.',
+            }} Không còn thao tác.',
             textAlign: TextAlign.center,
             style: AppStyles.muted,
           ),
