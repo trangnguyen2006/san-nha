@@ -82,7 +82,6 @@ class _TournamentListScreenState extends State<TournamentListScreen> {
         children: [
           const GreenTitleHeader(
             title: 'Giải đấu',
-            subtitle: 'Tìm giải theo bộ môn và đăng ký ngay trên app',
           ),
           SportFilterChips(
             selected: _sport,

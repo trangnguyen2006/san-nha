@@ -123,7 +123,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                   const SizedBox(height: 8),
                   MenuGroup(children: [
                     MenuTile(icon: Icons.person_outline, title: 'Thông tin cơ bản', subtitle: 'Tên, số điện thoại và email', onTap: () => _open(ProfileScreen(user: a, emailHelper: 'Email nhận thông báo khi có đơn mới.'))),
-                    MenuTile(icon: Icons.lock_outline, title: 'Đổi mật khẩu', subtitle: 'Bảo mật tài khoản của bạn', onTap: () => _open(ChangePasswordScreen(user: a))),
+                    MenuTile(icon: Icons.lock_outline, title: 'Đổi mật khẩu', onTap: () => _open(ChangePasswordScreen(user: a))),
                   ]),
                   const SizedBox(height: 12),
                   MenuGroup(children: [MenuTile(icon: Icons.logout, title: 'Đăng xuất', danger: true, onTap: _logout)]),
