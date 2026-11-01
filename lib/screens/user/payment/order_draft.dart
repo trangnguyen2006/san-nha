@@ -36,9 +36,6 @@ class OrderDraft {
         sessions = 0,
         end = null;
 
-  /// Màn Chi tiết giải (Module B) còn truyền MockOrder: chỉ lấy giải ra.
-  factory OrderDraft.fromMock(MockOrder o) => OrderDraft.tournament(o.tournament!);
-
   final MockVenue? venue;
   final MockTournament? tournament;
   final bool fixed;
@@ -120,7 +117,8 @@ class OrderSummary extends StatelessWidget {
   const OrderSummary._({required this.title, required this.subtitle, required this.rows, required this.total, this.sport});
 
   factory OrderSummary.draft(OrderDraft d) {
-    final who = Session.me?.name ?? MockData.user.name;
+    // Chưa tải được hồ sơ thì ẩn dòng tên; đơn gửi lên vẫn dùng hồ sơ trên server.
+    final who = Session.me?.name ?? '';
     if (!d.isCourt) {
       final t = d.tournament!;
       return OrderSummary._(
@@ -131,7 +129,7 @@ class OrderSummary extends StatelessWidget {
         rows: [
           ('Ngày thi đấu', formatDate(t.date)),
           ('Thể thức', t.format),
-          ('Người đăng ký', who),
+          if (who.isNotEmpty) ('Người đăng ký', who),
         ],
       );
     }
@@ -145,7 +143,7 @@ class OrderSummary extends StatelessWidget {
         if (d.fixed) ('Thứ trong tuần', weekdaysText(d.weekdays)),
         if (d.fixed) ('Số buổi', '${d.sessions} buổi'),
         ('Giờ', hoursText(d.hours)),
-        ('Người đặt', who),
+        if (who.isNotEmpty) ('Người đặt', who),
       ],
     );
   }
