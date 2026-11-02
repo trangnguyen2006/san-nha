@@ -20,8 +20,9 @@ class TournamentService {
   Future<Tournament> getOne(String id) async =>
       Tournament.fromJson(asMap(await _api.get('/tournaments/$id')));
 
-  /// Admin: POST /tournaments
-  Future<Tournament> create({
+  /// Admin: tạo giải (POST /tournaments) hoặc sửa giải khi có [id] (PUT /tournaments/:id)
+  Future<Tournament> save({
+    String? id,
     required String name,
     required String sport,
     required String venueId,
@@ -31,20 +32,20 @@ class TournamentService {
     required int fee,
     required int slots,
     required String format,
-  }) async =>
-      Tournament.fromJson(asMap(await _api.post(
-        '/tournaments',
-        auth: true,
-        body: {
-          'name': name,
-          'sport': sport,
-          'venueId': venueId,
-          'date': dayKey(date),
-          'deadline': dayKey(deadline),
-          'prize': prize,
-          'fee': fee,
-          'slots': slots,
-          'format': format,
-        },
-      )));
+  }) async {
+    final body = {
+      'name': name,
+      'sport': sport,
+      'venueId': venueId,
+      'date': dayKey(date),
+      'deadline': dayKey(deadline),
+      'prize': prize,
+      'fee': fee,
+      'slots': slots,
+      'format': format,
+    };
+    return Tournament.fromJson(asMap(id == null
+        ? await _api.post('/tournaments', auth: true, body: body)
+        : await _api.put('/tournaments/$id', auth: true, body: body)));
+  }
 }

@@ -3,19 +3,24 @@ import 'package:flutter/material.dart';
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../mock/mock_data.dart' show Sport, SportInfo;
+import '../../models/tournament.dart';
 import '../../models/venue.dart';
 import '../../services/api_client.dart';
 import '../../services/tournament_service.dart';
 import '../../services/venue_service.dart';
 import '../../widgets/app_dialogs.dart';
+import '../../widgets/cards.dart';
 import '../../widgets/filter_chips.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
+import '../user/tournament/tournament_adapter.dart';
 import '../user/venue/venue_adapter.dart';
 
-/// Module D (Trang) – Tạo giải đấu, lưu thật qua POST /tournaments.
+/// Module D (Trang) – Tạo / sửa giải đấu, lưu thật qua API.
+/// tournament == null -> Tạo giải;  tournament != null -> Sửa giải.
 class AdminTournamentFormScreen extends StatefulWidget {
-  const AdminTournamentFormScreen({super.key});
+  const AdminTournamentFormScreen({super.key, this.tournament});
+  final Tournament? tournament;
 
   @override
   State<AdminTournamentFormScreen> createState() =>
@@ -23,16 +28,23 @@ class AdminTournamentFormScreen extends StatefulWidget {
 }
 
 class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
-  Sport _sport = Sport.badminton;
-  String? _venueId;
-  DateTime? _date;
-  DateTime? _deadline;
-  final _name = TextEditingController();
-  final _format = TextEditingController();
-  final _slots = TextEditingController();
-  final _fee = TextEditingController();
-  final _prize = TextEditingController();
+  late final Tournament? _old = widget.tournament;
+  late Sport _sport = _old == null ? Sport.badminton : sportOf(_old);
+  late String? _venueId = _old?.venueId;
+  late DateTime? _date = _old == null ? null : dayOf(_old.date);
+  late DateTime? _deadline = _old == null ? null : dayOf(_old.deadline);
+  late final _name = TextEditingController(text: _old?.name);
+  late final _format = TextEditingController(text: _old?.format);
+  late final _slots = TextEditingController(text: _old?.slots.toString());
+  late final _fee = TextEditingController(text: _old?.fee.toString());
+  late final _prize = TextEditingController(text: _old?.prize);
   final Map<String, String> _err = {};
+
+  bool get _edit => _old != null;
+  int get _registered => _old?.registered ?? 0;
+
+  /// Đã có người đăng ký: khóa môn, lệ phí, ngày thi đấu và sân.
+  bool get _locked => _registered > 0;
 
   /// Sân thật từ API. null = đang tải.
   List<Venue>? _venues;
@@ -107,7 +119,11 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
     if (_venueId == null) _err['venue'] = 'Chọn địa điểm';
     if (_format.text.trim().isEmpty) _err['format'] = 'Nhập thể thức';
     final slots = int.tryParse(_slots.text.trim());
-    if (slots == null || slots < 2) _err['slots'] = 'Tối thiểu 2 suất';
+    if (slots == null || slots < 2) {
+      _err['slots'] = 'Tối thiểu 2 suất';
+    } else if (slots < _registered) {
+      _err['slots'] = 'Đã có $_registered đội đăng ký';
+    }
     final fee = int.tryParse(_fee.text.replaceAll(RegExp(r'[.,\s]'), ''));
     if (fee == null || fee < 0) _err['fee'] = 'Nhập lệ phí (số, không âm)';
     if (_prize.text.trim().isEmpty) _err['prize'] = 'Nhập giải thưởng';
@@ -116,7 +132,8 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
 
     setState(() => _saving = true);
     try {
-      await TournamentService().create(
+      await TournamentService().save(
+        id: _old?.id,
         name: _name.text.trim(),
         sport: _code(_sport),
         venueId: _venueId!,
@@ -128,13 +145,15 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
         format: _format.text.trim(),
       );
       if (!mounted) return;
-      showAppToast(context, 'Đã tạo giải');
+      showAppToast(context, _edit ? 'Đã lưu thay đổi' : 'Đã tạo giải');
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       showAppToast(
         context,
-        e is ApiException ? e.message : 'Không tạo được giải. Thử lại sau.',
+        e is ApiException
+            ? e.message
+            : 'Không lưu được giải. Thử lại sau.',
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -147,6 +166,12 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
         .where((v) => sportFromCode(v.sport) == _sport)
         .toList();
     const gap = SizedBox(height: 14);
+    // Sân đang chọn có thể không còn trong danh sách lọc (đang tải, sân đã đổi môn)
+    final selectedVenue = venues.any((v) => v.id == _venueId) ? _venueId : null;
+    final lockedVenueName = (_venues ?? const <Venue>[])
+        .where((v) => v.id == _venueId)
+        .firstOrNull
+        ?.name;
 
     final String venueHint;
     if (_venueLoadError != null) {
@@ -158,10 +183,17 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
     }
 
     return Scaffold(
-      appBar: const SubPageAppBar(title: 'Tạo giải đấu'),
+      appBar: SubPageAppBar(title: _edit ? 'Sửa giải đấu' : 'Tạo giải đấu'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (_locked) ...[
+            NoteBox(
+              text:
+                  'Giải đã có $_registered đội đăng ký nên không đổi được môn, ngày thi đấu, địa điểm và lệ phí.',
+            ),
+            gap,
+          ],
           const Text(
             'Môn thể thao',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -175,11 +207,15 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                 AppChip(
                   label: s.label,
                   selected: _sport == s,
-                  onTap: () => setState(() {
-                    // Đổi môn thì bỏ sân đã chọn (sân phải đúng môn của giải)
-                    if (s != _sport) _venueId = null;
-                    _sport = s;
-                  }),
+                  dimmed: _locked && _sport != s,
+                  onTap: () {
+                    if (_locked) return;
+                    setState(() {
+                      // Đổi môn thì bỏ sân đã chọn (sân phải đúng môn của giải)
+                      if (s != _sport) _venueId = null;
+                      _sport = s;
+                    });
+                  },
                 ),
             ],
           ),
@@ -201,7 +237,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                   hint: 'Chọn ngày',
                   initialValue: _date == null ? '' : formatDate(_date!),
                   readOnly: true,
-                  onTap: () => _pickDate(false),
+                  onTap: _locked ? null : () => _pickDate(false),
                   prefixIcon: Icons.calendar_month_outlined,
                   errorText: _err['date'],
                 ),
@@ -238,8 +274,12 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 isExpanded: true,
-                value: _venueId,
+                value: selectedVenue,
                 hint: Text(venueHint, style: const TextStyle(fontSize: 13)),
+                disabledHint: Text(
+                  lockedVenueName ?? venueHint,
+                  style: const TextStyle(fontSize: 13),
+                ),
                 items: [
                   for (final v in venues)
                     DropdownMenuItem(
@@ -247,7 +287,9 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                       child: Text(v.name, style: const TextStyle(fontSize: 13)),
                     ),
                 ],
-                onChanged: (id) => setState(() => _venueId = id),
+                onChanged: _locked
+                    ? null
+                    : (id) => setState(() => _venueId = id),
               ),
             ),
           ),
@@ -307,6 +349,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                   label: 'Lệ phí (đ/đội)',
                   hint: '200000',
                   controller: _fee,
+                  readOnly: _locked,
                   keyboardType: TextInputType.number,
                   errorText: _err['fee'],
                 ),
@@ -334,7 +377,7 @@ class _AdminTournamentFormScreenState extends State<AdminTournamentFormScreen> {
                     color: Colors.white,
                   ),
                 )
-              : const Text('Tạo giải'),
+              : Text(_edit ? 'Lưu thay đổi' : 'Tạo giải'),
         ),
       ),
     );
