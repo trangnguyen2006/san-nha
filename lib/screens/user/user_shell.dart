@@ -30,7 +30,7 @@ class UserShellState extends State<UserShell> {
     // Không để const: để tab Tài khoản / Trang chủ vẽ lại khi đăng nhập xong.
     final pages = <Widget>[
       HomeScreen(),
-      MapScreen(),
+      MapScreen(active: _index == 1),
       TournamentListScreen(),
       AccountScreen(),
     ];

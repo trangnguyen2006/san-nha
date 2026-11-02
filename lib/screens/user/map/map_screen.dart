@@ -24,7 +24,10 @@ import 'recent_searches.dart';
 /// Module B (Trang) – Bản đồ thật (OpenStreetMap): sân thật từ API, lọc môn,
 /// tìm theo tên sân / đường / phường mới, vị trí của tôi, chỉ đường Google Maps.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.active = true});
+
+  /// Tab Bản đồ đang mở (màn này nằm trong IndexedStack nên được tạo từ lúc mở app).
+  final bool active;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -49,15 +52,34 @@ class _MapScreenState extends State<MapScreen> {
   bool _mapReady = false;
   LatLng? _me;
   bool _locating = false;
+  bool _autoLocated = false;
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _load();
+      _autoLocate();
+    });
     RecentSearches.load().then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(MapScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _autoLocate());
+    }
+  }
+
+  /// Lần đầu mở tab Bản đồ: xin quyền và hiện vị trí của tôi.
+  void _autoLocate() {
+    if (!mounted || !widget.active || _autoLocated) return;
+    _autoLocated = true;
+    _myLocation(silent: true);
   }
 
   @override
@@ -107,6 +129,8 @@ class _MapScreenState extends State<MapScreen> {
   List<Venue> get _matches {
     const stop = {'tp', 'hcm', 'tphcm', 'ho', 'chi', 'minh'};
     final split = RegExp(r'[\s,./\-]+');
+    // Gõ theo quận thì khớp nguyên từ: "Quận 1" không ra sân "Quận 10".
+    final exact = isDistrictQuery(_q);
     final tokens = normalizeVi(_q)
         .split(split)
         .where((t) => t.isNotEmpty && !stop.contains(t))
@@ -117,11 +141,16 @@ class _MapScreenState extends State<MapScreen> {
       final words = normalizeVi(
         '${v.name} ${v.street} ${v.ward} ${v.uiSport.label}',
       ).split(split);
-      return tokens.every((t) => words.any((w) => w.startsWith(t)));
+      return tokens.every(
+        (t) => words.any((w) => exact ? w == t : w.startsWith(t)),
+      );
     }).toList();
     if (_me != null) out.sort((a, b) => _dist(a).compareTo(_dist(b)));
     return out;
   }
+
+  /// Chỉ báo "không còn cấp quận" khi không có sân nào khớp (tên sân có thể chứa "Quận 10").
+  bool get _showDistrictNote => isDistrictQuery(_q) && _matches.isEmpty;
 
   Venue? _selectedVenue() {
     for (final v in _venues ?? const <Venue>[]) {
@@ -228,11 +257,12 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  Future<void> _myLocation() async {
+  /// [silent]: tự chạy khi mở tab, lỗi thì không báo và không mở Cài đặt.
+  Future<void> _myLocation({bool silent = false}) async {
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        if (mounted) {
+        if (mounted && !silent) {
           showAppToast(context, 'Hãy bật định vị (GPS) trên máy rồi thử lại.');
         }
         return;
@@ -242,12 +272,13 @@ class _MapScreenState extends State<MapScreen> {
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied) {
-        if (mounted) {
+        if (mounted && !silent) {
           showAppToast(context, 'Bạn chưa cho phép app dùng vị trí.');
         }
         return;
       }
       if (perm == LocationPermission.deniedForever) {
+        if (silent) return;
         if (mounted) {
           showAppToast(
             context,
@@ -265,9 +296,15 @@ class _MapScreenState extends State<MapScreen> {
       );
       if (!mounted) return;
       setState(() => _me = LatLng(pos.latitude, pos.longitude));
-      if (_mapReady) _map.move(_me!, 15);
+      if (!silent) {
+        if (_mapReady) _map.move(_me!, 15);
+      } else if (_selectedId == null && !_showResults) {
+        _fitAll(); // thấy cả vị trí của tôi lẫn các sân
+      }
     } catch (_) {
-      if (mounted) showAppToast(context, 'Không lấy được vị trí. Thử lại sau.');
+      if (mounted && !silent) {
+        showAppToast(context, 'Không lấy được vị trí. Thử lại sau.');
+      }
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -466,14 +503,21 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _pin(Venue v) {
-    final sel = v.id == _selectedId;
+    final size = v.id == _selectedId ? 46.0 : 38.0;
     return GestureDetector(
       onTap: () => _pick(v),
-      child: Icon(
-        Icons.location_on,
-        size: sel ? 46 : 38,
-        color: v.accepting ? v.uiSport.color : AppColors.muted,
-        shadows: const [Shadow(color: Colors.black45, blurRadius: 5)],
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        // Chóp icon location_on cách đáy 2/24 cỡ icon: dịch xuống để chóp chỉ đúng tọa độ.
+        child: Transform.translate(
+          offset: Offset(0, size / 12),
+          child: Icon(
+            Icons.location_on,
+            size: size,
+            color: v.accepting ? v.uiSport.color : AppColors.muted,
+            shadows: const [Shadow(color: Colors.black45, blurRadius: 5)],
+          ),
+        ),
       ),
     );
   }
@@ -617,7 +661,7 @@ class _MapScreenState extends State<MapScreen> {
           }),
         );
       }
-    } else if (isDistrictQuery(_q)) {
+    } else if (_showDistrictNote) {
       children.add(
         const Padding(
           padding: EdgeInsets.all(12),
@@ -640,7 +684,10 @@ class _MapScreenState extends State<MapScreen> {
         children.add(_dh('Sân'));
         for (final v in m.take(5)) {
           children.add(
-            _ditem(null, v.name, v.address, () => _pick(v), dot: v.uiSport.color),
+            _ditem(null, v.name, v.address, () {
+              RecentSearches.add(v.name);
+              _pick(v);
+            }, dot: v.uiSport.color),
           );
         }
         children.add(
@@ -684,7 +731,7 @@ class _MapScreenState extends State<MapScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
       ),
-      child: isDistrictQuery(_q)
+      child: _showDistrictNote
           ? const Padding(
               padding: EdgeInsets.all(16),
               child: NoteBox(
