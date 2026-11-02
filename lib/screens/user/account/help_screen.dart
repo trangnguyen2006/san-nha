@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart';
-import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 
@@ -56,10 +55,25 @@ class _HelpScreenState extends State<HelpScreen> {
           ),
           const SizedBox(height: 20),
           const SectionLabel('Vẫn cần hỗ trợ?'),
-          ElevatedButton.icon(
-            onPressed: () => showAppToast(context, 'Gọi 1900 0000'), // TODO: url_launcher tel:19000000
-            icon: const Icon(Icons.phone_outlined, size: 18),
-            label: const Text('Gọi 1900 0000'),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(12)),
+            child: const Row(
+              children: [
+                Icon(Icons.phone_outlined, size: 20, color: AppColors.muted),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Tổng đài hỗ trợ: 1900 0000', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      SizedBox(height: 4),
+                      Text('Hoặc gọi số điện thoại của sân trong trang chi tiết sân.', style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
