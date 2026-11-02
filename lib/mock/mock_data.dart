@@ -246,7 +246,10 @@ class MockData {
 
   static bool isLoggedIn = false;
 
-  // ---------------- Tài khoản giả (TODO(Trinh): bỏ khi nối AuthService)
+  // ---------------- Tài khoản
+  // Đăng nhập / đăng ký đã chạy bằng AuthService (Firebase).
+  // Phần dưới chỉ còn là cầu nối: session.dart chép người dùng thật vào
+  // MockData.user / MockData.admin để các màn cũ hiển thị tên, SĐT.
   /// Danh sách tài khoản khách. Phần tử đầu là tài khoản demo.
   static final List<MockUser> customers = [
     MockUser(name: 'Nguyễn Văn A', phone: '0901 234 567', email: 'nguyenvana@email.com', password: '123456'),
@@ -273,33 +276,6 @@ class MockData {
       if (phone.length >= 9 && phone == normalizePhone(u.phone)) return u;
     }
     return null;
-  }
-
-  static bool isPhoneTaken(String phone) => findCustomer(phone) != null;
-  static bool isEmailTaken(String email) => email.trim().isNotEmpty && findCustomer(email) != null;
-
-  /// Khách: đúng email HOẶC số điện thoại, và đúng mật khẩu.
-  /// Đúng thì tài khoản đó trở thành MockData.user.
-  static bool checkUserLogin(String id, String password) {
-    final u = findCustomer(id);
-    if (u == null || u.password != password) return false;
-    user = u;
-    return true;
-  }
-
-  /// Admin: đúng email HOẶC số điện thoại, và đúng mật khẩu.
-  static bool checkAdminLogin(String id, String password) {
-    final input = id.trim().toLowerCase();
-    final phone = normalizePhone(input);
-    final okId = (input.isNotEmpty && input == admin.email.toLowerCase()) || (phone.length >= 9 && phone == normalizePhone(admin.phone));
-    return okId && password == admin.password;
-  }
-
-  /// Đăng ký khách mới (gọi sau khi xác nhận OTP).
-  static MockUser registerCustomer({required String name, required String phone, required String email, required String password}) {
-    final u = MockUser(name: name, phone: phone, email: email, password: password);
-    customers.add(u);
-    return u;
   }
 
   /// Admin đổi dữ liệu (duyệt đơn, sửa sân...) thì gọi notifyAdmin()
@@ -357,15 +333,6 @@ class MockData {
             : [MockNotification(title: 'Chào mừng bạn đến với Sân Nhà', body: 'Đơn đặt sân và giải đấu sẽ được thông báo tại đây khi được duyệt.', time: DateTime.now(), read: true)],
       );
 
-  /// Gửi thông báo cho đúng khách đã đặt đơn [o] (admin duyệt / từ chối / hủy).
-  static void notifyOrderOwner(MockOrder o, String title, String body) {
-    _ordersOf.forEach((u, list) {
-      if (list.contains(o)) {
-        _notificationsOfUser(u).insert(0, MockNotification(title: title, body: body, time: DateTime.now(), orderCode: o.code));
-      }
-    });
-  }
-
   static List<MockOrder> _seedMyOrders() {
     final o1 = MockOrder(code: 'SN2610274', type: OrderType.court, customerName: customers.first.name, phone: customers.first.phone, status: OrderStatus.approved, venueId: 'v909', court: 1, start: addDays(3), slots: const [780, 840], payByTransfer: true);
     o1.total = courtTotal(o1);
@@ -379,58 +346,6 @@ class MockData {
         MockNotification(title: 'Đơn đặt sân đã được duyệt', body: 'CLB Cầu Lông Trường Chinh 909, Sân 1, 13:00–15:00', time: DateTime.now().subtract(const Duration(hours: 1)), orderCode: 'SN2610274'),
         MockNotification(title: 'Chào mừng bạn đến với Sân Nhà', body: 'Đơn đặt sân và giải đấu sẽ được thông báo tại đây khi được duyệt.', time: DateTime.now(), read: true),
       ];
-
-  // ---------------- tất cả đơn (màn Admin)
-  static final List<MockOrder> adminOrders = _seedAdminOrders();
-
-  static List<MockOrder> _seedAdminOrders() {
-    MockOrder s(OrderStatus st, String venueId, String name, String phone, int court, int dayOffset, List<int> slots, bool ck, int hoursAgo, [List<int>? fixedDays]) {
-      final o = MockOrder(
-        code: newCode(),
-        type: OrderType.court,
-        status: st,
-        venueId: venueId,
-        customerName: name,
-        phone: phone,
-        court: court,
-        start: addDays(dayOffset),
-        slots: slots,
-        isFixed: fixedDays != null,
-        weekdays: fixedDays ?? const [],
-        payByTransfer: ck,
-        created: DateTime.now().subtract(Duration(hours: hoursAgo)),
-      );
-      o.total = courtTotal(o);
-      return o;
-    }
-
-    MockOrder g(OrderStatus st, String tourId, String name, String phone, bool ck, int hoursAgo) {
-      return MockOrder(
-        code: newCode(),
-        type: OrderType.tournament,
-        status: st,
-        tournamentId: tourId,
-        customerName: name,
-        phone: phone,
-        payByTransfer: ck,
-        created: DateTime.now().subtract(Duration(hours: hoursAgo)),
-        total: tournamentById(tourId).fee,
-      );
-    }
-
-    return [
-      s(OrderStatus.pending, 'v909', 'Nguyễn Minh Anh', '0901 234 567', 2, 0, [1080], true, 1),
-      g(OrderStatus.pending, 't1', 'Hoàng Long', '0977 123 456', true, 2),
-      s(OrderStatus.pending, 'sky', 'Trần Quốc Bảo', '0938 112 334', 1, 0, [1140], true, 3),
-      s(OrderStatus.pending, 'cltsn', 'Phạm Thu Hà', '0977 450 128', 4, 2, [1140, 1200], false, 5, [0, 2, 4]),
-      g(OrderStatus.pending, 't2', 'Thu Hà', '0912 778 901', false, 6),
-      s(OrderStatus.approved, 'chaolua', 'Lê Hoàng Nam', '0909 556 781', 3, 1, [1200, 1260], true, 8),
-      s(OrderStatus.approved, 'pam', 'Đặng Gia Huy', '0912 300 845', 1, 2, [1080, 1140], false, 10),
-      s(OrderStatus.approved, 'tnpt', 'Võ Thanh Tâm', '0965 228 019', 2, 0, [420], true, 20),
-      g(OrderStatus.approved, 't3', 'Bảo Long', '0908 441 552', true, 26),
-      s(OrderStatus.cancelled, 'pbbhh', 'Ngô Bảo Châu', '0933 670 212', 1, 1, [960], true, 30)..rejected = true,
-    ];
-  }
 
   // ================================================================ helpers
   static MockVenue venueById(String id) => venues.firstWhere((v) => v.id == id);
