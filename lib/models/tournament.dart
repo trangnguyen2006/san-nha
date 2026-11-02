@@ -44,6 +44,13 @@ class Tournament {
 
   bool get canRegister => status == TournamentStatus.open;
 
+  /// Admin chỉ sửa được giải khi chưa hết hạn đăng ký (hết suất vẫn sửa được).
+  bool get canEdit =>
+      status == TournamentStatus.open || status == TournamentStatus.full;
+
+  /// Số đội đang giữ suất (đơn bị từ chối, hủy đã được trả suất).
+  int get registered => slots - left;
+
   /// Ngày hiển thị dạng dd/MM/yyyy.
   String get dateText => showDay(date);
   String get deadlineText => showDay(deadline);

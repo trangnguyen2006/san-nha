@@ -6,6 +6,7 @@ import '../../models/venue.dart';
 import '../../services/api_client.dart';
 import '../../services/booking_service.dart';
 import '../../services/tournament_service.dart';
+import '../../services/venue_service.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/badges.dart';
 import '../../widgets/cards.dart';
@@ -13,6 +14,7 @@ import '../../widgets/form_widgets.dart';
 import '../../widgets/headers.dart';
 import '../user/tournament/tournament_adapter.dart';
 import '../user/tournament/tournament_detail_screen.dart';
+import 'admin_tournament_form_screen.dart';
 import 'orders/admin_orders_screen.dart';
 
 /// Module D (Trang) – Chi tiết giải (admin): tải lại giải và số đơn đăng ký thật.
@@ -33,6 +35,7 @@ class AdminTournamentDetailScreen extends StatefulWidget {
 class _AdminTournamentDetailScreenState
     extends State<AdminTournamentDetailScreen> {
   late Tournament _t = widget.tournament;
+  late Venue? _venue = widget.venue;
 
   /// null = chưa đếm xong
   int? _regs;
@@ -49,6 +52,11 @@ class _AdminTournamentDetailScreenState
     try {
       final fresh = await TournamentService().getOne(_t.id);
       if (mounted) setState(() => _t = fresh);
+      // Vừa sửa giải sang sân khác thì tải lại sân tổ chức
+      if (fresh.venueId != _venue?.id) {
+        final v = await VenueService().getOne(fresh.venueId);
+        if (mounted) setState(() => _venue = v);
+      }
     } catch (e) {
       if (mounted) {
         showAppToast(
@@ -75,14 +83,28 @@ class _AdminTournamentDetailScreenState
   Widget build(BuildContext context) {
     final t = _t;
     return Scaffold(
-      appBar: SubPageAppBar(title: t.name),
+      appBar: SubPageAppBar(
+        title: t.name,
+        actions: [
+          if (t.canEdit)
+            TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AdminTournamentFormScreen(tournament: t),
+                ),
+              ).then((_) => _load()),
+              child: const Text('Sửa'),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         color: AppColors.darkGreen,
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            TournamentHero(tournament: t, venue: widget.venue),
+            TournamentHero(tournament: t, venue: _venue),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
               child: Column(
@@ -92,7 +114,7 @@ class _AdminTournamentDetailScreenState
                     alignment: Alignment.centerRight,
                     child: TourStateBadge(state: tourStateOf(t)),
                   ),
-                  TournamentInfo(tournament: t, venue: widget.venue),
+                  TournamentInfo(tournament: t, venue: _venue),
                   if (_regs != null)
                     IconInfoRow(
                       icon: Icons.assignment_outlined,
