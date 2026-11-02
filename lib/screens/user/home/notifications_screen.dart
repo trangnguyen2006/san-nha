@@ -94,7 +94,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _body() {
     if (!NotificationFeed.loggedIn) {
       return _message(
-        'Đăng nhập để xem thông báo về đơn đặt sân và giải đấu.',
+        'Đăng nhập để xem thông báo',
         button: 'Đăng nhập',
         onPressed: _login,
       );
