@@ -68,8 +68,29 @@ class NotificationFeed {
     }
   }
 
+  static Future<void>? _running;
+  static bool _again = false;
+
   /// Tải đơn của tôi rồi dựng lại danh sách thông báo.
-  static Future<void> load() async {
+  /// Trang chủ và màn Thông báo có thể gọi cùng lúc: chỉ chạy một lần tải.
+  /// Gọi trong lúc đang tải (vd. push vừa đến) thì tải thêm một lần nữa,
+  /// vì lần đang chạy có thể đã đọc dữ liệu cũ.
+  static Future<void> load() {
+    if (_running != null) {
+      _again = true;
+      return _running!;
+    }
+    return _running = _loadLoop().whenComplete(() => _running = null);
+  }
+
+  static Future<void> _loadLoop() async {
+    do {
+      _again = false;
+      await _fetch();
+    } while (_again);
+  }
+
+  static Future<void> _fetch() async {
     await _loadRead();
     if (!loggedIn) {
       items.clear();

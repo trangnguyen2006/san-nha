@@ -1,5 +1,6 @@
 const { FieldValue } = require("firebase-admin/firestore");
 const { db } = require("../firebase");
+const { notifyBookingStatus } = require("../services/push"); // PUSH
 
 const bookings = db.collection("bookings");
 const locks = db.collection("slotLocks");
@@ -39,13 +40,20 @@ function release(tx, ref, b, cancelType) {
 }
 
 /** Hủy một đơn nếu đã quá hạn (đọc lại trong transaction để không hủy nhầm). */
-function expireOne(ref) {
-  return db.runTransaction(async (tx) => {
+async function expireOne(ref) {
+  let expired = null; // PUSH: đơn vừa bị hủy, để báo khách sau khi lưu xong
+  await db.runTransaction(async (tx) => {
+    expired = null; // transaction có thể chạy lại: xóa kết quả lần trước
     const snap = await tx.get(ref);
     if (snap.exists && isExpired(snap.data())) {
       release(tx, ref, snap.data(), "expired");
+      expired = snap.data();
     }
   });
+  // PUSH: chỉ gửi khi transaction đã lưu thành công
+  if (expired) {
+    await notifyBookingStatus(expired.userId, expired.code, "expired", ref.id);
+  }
 }
 
 /**

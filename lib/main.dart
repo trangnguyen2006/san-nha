@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'screens/admin/admin_shell.dart';
 import 'screens/auth/session.dart';
 import 'screens/user/user_shell.dart';
+import 'services/push_service.dart'; // PUSH
 import 'widgets/auth_gate.dart';
 
 void main() async {
@@ -21,6 +22,8 @@ void main() async {
     }(),
     Future.delayed(const Duration(seconds: 1)),
   ]);
+  // PUSH: bật thông báo đẩy. Không await để hộp thoại xin quyền không chặn màn hình chờ.
+  PushService.instance.start();
   runApp(const MyApp());
 }
 
@@ -53,6 +56,8 @@ class MyApp extends StatelessWidget {
       title: 'Sân Nhà',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      // PUSH: để hiện thông báo khi app đang mở
+      scaffoldMessengerKey: PushService.messengerKey,
       // Cuộn tới đầu / cuối danh sách không kéo dãn nội dung (áp dụng cả app)
       scrollBehavior: const _NoStretchScrollBehavior(),
       // AuthGate (của Trang) chọn màn theo tài khoản Firebase.

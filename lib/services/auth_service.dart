@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
 import 'api_client.dart';
+import 'push_service.dart'; // PUSH
 import 'user_service.dart';
 
 /// Đăng ký, đăng nhập, đăng xuất, mật khẩu.
@@ -86,7 +87,11 @@ class AuthService {
     }
   }
 
-  Future<void> signOut() => _auth.signOut();
+  /// PUSH: xóa token thông báo khi còn đăng nhập, rồi mới đăng xuất.
+  Future<void> signOut() async {
+    await PushService.instance.unregister();
+    await _auth.signOut();
+  }
 
   Future<void> sendPasswordReset(String emailOrPhone) async {
     final email = await _emailFrom(emailOrPhone);

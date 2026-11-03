@@ -7,6 +7,7 @@ const { db } = require("../firebase");
 const { requireUser, requireAdmin } = require("../middleware/auth");
 const { HttpError } = require("../utils/http-error");
 const { readStatement } = require("../utils/statement");
+const { notifyBookingStatus } = require("../services/push"); // PUSH
 
 const router = express.Router();
 const bookings = db.collection("bookings");
@@ -84,6 +85,16 @@ function bookingDay(b) {
   return t ? new Date(t.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10) : null;
 }
 
+/**
+ * PUSH: trạng thái báo cho khách sau khi ghi tiền vào đơn.
+ * Khớp + đơn đang chờ -> "approved" (vừa tự duyệt); khớp + đã duyệt -> "paid"; lệch -> "mismatch".
+ */
+function paymentPushStatus(result, wasStatus) {
+  if (result === "mismatch") return "mismatch";
+  if (result === "matched") return wasStatus === "pending" ? "approved" : "paid";
+  return null;
+}
+
 /** Ghi một dòng sao kê vào đơn. Trả về kết quả cuối (theo trạng thái đơn lúc ghi). */
 function applyPayment({ ref, row }) {
   return db.runTransaction(async (tx) => {
@@ -139,7 +150,7 @@ router.post(
       const found = await findBookingsByCode(codes);
 
       const seen = new Set(); // mã đã xử lý trong file này
-      const updates = []; // { index, ref, row } các dòng cần ghi vào đơn
+      const updates = []; // { index, ref, row, booking } các dòng cần ghi vào đơn
       const results = rows.map((r, index) => {
         const b = r.code ? found.get(r.code) : null;
         let result;
@@ -157,7 +168,7 @@ router.post(
 
         if (result === "matched" || result === "mismatch") {
           seen.add(r.code); // chỉ dòng đã ghi vào đơn mới chặn dòng trùng mã phía sau
-          updates.push({ index, ref: b.ref, row: r });
+          updates.push({ index, ref: b.ref, row: r, booking: b.data }); // PUSH: giữ thông tin đơn để báo khách
         }
 
         return {
@@ -182,6 +193,16 @@ router.post(
         results[u.index].result = finals[i];
         results[u.index].resultLabel = RESULT_LABEL[finals[i]];
       });
+
+      // PUSH: báo cho khách các đơn vừa được ghi tiền (gửi sau khi đã lưu xong)
+      await Promise.all(
+        updates.map((u, i) => {
+          const status = paymentPushStatus(finals[i], u.booking.status);
+          return status
+            ? notifyBookingStatus(u.booking.userId, u.booking.code, status, u.ref.id)
+            : null;
+        }),
+      );
 
       const summary = { total: results.length };
       for (const key of Object.keys(RESULT_LABEL)) {
@@ -237,8 +258,10 @@ router.post("/sepay-webhook", async (req, res, next) => {
       throw new HttpError(400, "Dữ liệu webhook không hợp lệ.");
     }
     const code = sepayCode(t);
+    let pushInfo = null; // PUSH
 
     const result = await db.runTransaction(async (tx) => {
+      pushInfo = null; // PUSH: transaction có thể chạy lại
       // SePay gửi lại cùng giao dịch (lỗi mạng, gửi tay): id giữ nguyên -> bỏ qua
       const evRef = sepayEvents.doc(String(t.id));
       if ((await tx.get(evRef)).exists) return "replayed";
@@ -272,6 +295,13 @@ router.post("/sepay-webhook", async (req, res, next) => {
             ? { status: "approved", decidedAt: FieldValue.serverTimestamp() }
             : {}),
         });
+        // PUSH: ghi lại để báo khách sau khi lưu xong
+        pushInfo = {
+          userId: b.data.userId,
+          code: b.data.code,
+          status: paymentPushStatus(result, b.data.status),
+          bookingId: b.ref.id,
+        };
       }
 
       // Lưu lịch sử để admin tra lại và để chống xử lý trùng
@@ -288,6 +318,11 @@ router.post("/sepay-webhook", async (req, res, next) => {
       });
       return result;
     });
+
+    // PUSH: gửi sau khi transaction đã lưu thành công
+    if (pushInfo && pushInfo.status) {
+      await notifyBookingStatus(pushInfo.userId, pushInfo.code, pushInfo.status, pushInfo.bookingId);
+    }
 
     res.json({ success: true, result });
   } catch (e) {

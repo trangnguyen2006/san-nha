@@ -21,6 +21,7 @@ app.use("/users", require("./routes/users"));
 app.use("/tournaments", require("./routes/tournaments"));
 app.use("/bookings", require("./routes/bookings"));
 app.use("/payments", require("./routes/payments"));
+app.use("/push", require("./routes/push")); // PUSH: lưu / xóa FCM token
 // Gọi sai địa chỉ
 app.use((req, res) => res.status(404).json({ error: "Không tìm thấy API." }));
 

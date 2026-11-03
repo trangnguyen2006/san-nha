@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
 import '../../../core/theme.dart';
 import '../../../services/api_client.dart';
+import '../../../services/push_service.dart';
 import '../../../widgets/form_widgets.dart';
 import '../../../widgets/headers.dart';
 import '../../../widgets/state_views.dart';
@@ -23,10 +26,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _loading = NotificationFeed.stale;
   String? _error;
 
+  // Đang mở màn này mà có push đến hoặc quay lại app -> cập nhật danh sách
+  late final StreamSubscription<Object?> _pushSub;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    _pushSub = PushService.instance.onMessage.listen((_) => _refresh());
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _pushSub.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Tải ngầm: lỗi thì giữ danh sách đang hiện, không đổi sang màn lỗi.
+  Future<void> _refresh() async {
+    try {
+      await NotificationFeed.load();
+    } catch (_) {
+      return;
+    }
+    if (mounted) setState(() => _error = null);
   }
 
   Future<void> _load() async {
