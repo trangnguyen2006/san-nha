@@ -1,4 +1,3 @@
-// routes/push.js  (FILE MỚI)
 // App gửi FCM token lên để server biết gửi thông báo tới máy nào.
 const express = require("express");
 const { FieldValue } = require("firebase-admin/firestore");
@@ -32,9 +31,10 @@ router.post("/token", requireUser, async (req, res, next) => {
   }
 });
 
-// DELETE /push/token  body: { "token": "..." }
 // App gọi TRƯỚC khi đăng xuất, để máy này thôi nhận thông báo của tài khoản cũ.
-router.delete("/token", requireUser, async (req, res, next) => {
+// Có 2 địa chỉ cùng làm một việc: DELETE /push/token và POST /push/token/remove
+// (app dùng bản POST vì ApiClient chưa có hàm delete).  body: { "token": "..." }
+async function removeToken(req, res, next) {
   try {
     const token = readToken(req);
     const ref = tokensCol.doc(token);
@@ -44,6 +44,8 @@ router.delete("/token", requireUser, async (req, res, next) => {
   } catch (e) {
     next(e);
   }
-});
+}
+router.delete("/token", requireUser, removeToken);
+router.post("/token/remove", requireUser, removeToken);
 
 module.exports = router;

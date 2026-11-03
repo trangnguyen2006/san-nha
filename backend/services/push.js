@@ -1,4 +1,7 @@
-// services/push.js 
+// services/push.js  (FILE MỚI)
+// Gửi thông báo đẩy qua Firebase Cloud Messaging (FCM).
+// Hàm KHÔNG BAO GIỜ throw: gửi lỗi chỉ ghi log, không làm hỏng việc chính
+// (duyệt đơn, đối soát, webhook SePay...).
 const { getMessaging } = require("firebase-admin/messaging");
 const { db } = require("../firebase");
 
@@ -60,7 +63,11 @@ async function sendPushToUser(uid, { title, body, data = {} }) {
       tokens,
       notification: { title, body },
       data: stringData,
-      android: { priority: "high" },
+      // Kênh "san_nha_alerts" do app tạo: bật lên đầu màn hình, có âm thanh
+      android: {
+        priority: "high",
+        notification: { channelId: "san_nha_alerts", sound: "default" },
+      },
     });
 
     // Dọn token chết
