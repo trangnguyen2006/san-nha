@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../mock/mock_data.dart';
 import '../../models/app_user.dart';
+import '../../services/push_service.dart';
 import '../../services/user_service.dart';
 
 /// Module A (Trinh) – Hồ sơ của người đang đăng nhập.
@@ -17,6 +18,8 @@ class Session {
   /// Luôn đăng xuất -> mỗi lần mở app đều vào Trang chủ khách ở trạng thái chưa đăng nhập.
   static Future<void> startup() async {
     if (FirebaseAuth.instance.currentUser != null) {
+      // PUSH: xóa token khi còn đăng nhập, để máy thôi nhận thông báo của tài khoản này
+      await PushService.instance.unregister();
       await FirebaseAuth.instance.signOut();
     }
     clear();

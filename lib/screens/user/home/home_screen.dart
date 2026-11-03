@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -7,6 +9,7 @@ import '../../../core/theme.dart';
 import '../../../mock/mock_data.dart' show Sport, SportInfo;
 import '../../../models/venue.dart';
 import '../../../services/api_client.dart';
+import '../../../services/push_service.dart';
 import '../../../services/venue_service.dart';
 import '../../../widgets/app_dialogs.dart';
 import '../../../widgets/filter_chips.dart';
@@ -40,10 +43,32 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Lỗi khi tải lần đầu (chưa có dữ liệu để hiện)
   String? _error;
 
+  // Có push đến hoặc quay lại app -> tải lại số trên chuông
+  late final StreamSubscription<Object?> _pushSub;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _pushSub = PushService.instance.onMessage.listen((_) => _reloadBell());
+    _lifecycle = AppLifecycleListener(onResume: _reloadBell);
+  }
+
+  @override
+  void dispose() {
+    _pushSub.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reloadBell() async {
+    try {
+      await NotificationFeed.load();
+    } catch (_) {
+      // im lặng: chuông chỉ là phụ, giữ số cũ
+    }
+    if (mounted) setState(() {});
   }
 
   /// Tải danh sách sân. Dùng cho lần đầu, kéo xuống tải lại và nút Thử lại.

@@ -14,7 +14,7 @@ import 'api_client.dart';
 /// - Gọi [unregister] TRƯỚC khi đăng xuất (đã gắn sẵn trong AuthService.signOut).
 /// - App đang mở: tự hiện thông báo hệ thống (bật lên đầu màn hình, có âm thanh)
 ///   bằng flutter_local_notifications. App ở ngoài: Android tự hiện.
-/// - Màn nào cần biết có thông báo mới (vd. màn Thông báo / chuông) thì nghe [onMessage].
+/// - Trang chủ (chuông) và màn Thông báo nghe [onMessage] để tải lại danh sách.
 /// - Mọi lỗi chỉ ghi log, không bao giờ làm hỏng việc chính của app.
 class PushService {
   PushService._();
@@ -43,7 +43,6 @@ class PushService {
   int _nextId = 0;
 
   /// Báo mỗi khi có thông báo đến lúc app đang mở.
-  /// Ví dụ màn Thông báo: PushService.instance.onMessage.listen((_) => _reload());
   Stream<RemoteMessage> get onMessage => _incoming.stream;
 
   /// Gọi 1 lần sau Firebase.initializeApp (trong main.dart).
@@ -113,18 +112,21 @@ class PushService {
 
   /// Gọi khi còn đăng nhập, ngay TRƯỚC khi đăng xuất:
   /// máy này thôi nhận thông báo của tài khoản cũ. Tối đa 5 giây, lỗi thì bỏ qua.
+  /// Gọi cả lúc mở app (Session.startup), nên không được làm app chờ lâu hơn thế.
   Future<void> unregister() async {
     try {
-      final token = await _messaging.getToken();
-      if (token != null && FirebaseAuth.instance.currentUser != null) {
-        await _api
-            .post('/push/token/remove', auth: true, body: {'token': token})
-            .timeout(const Duration(seconds: 5));
-      }
+      await _removeToken().timeout(const Duration(seconds: 5));
     } catch (e) {
       debugPrint('[push] Không xóa được token: $e');
     }
     _sentForUid = null;
+  }
+
+  Future<void> _removeToken() async {
+    final token = await _messaging.getToken();
+    if (token != null && FirebaseAuth.instance.currentUser != null) {
+      await _api.post('/push/token/remove', auth: true, body: {'token': token});
+    }
   }
 
   Future<void> _showForeground(RemoteMessage message) async {
