@@ -11,6 +11,7 @@ const {
   expireOne,
   expireStale,
 } = require("../utils/booking-hold");
+const { notifyBookingStatus } = require("../services/push"); // PUSH
 
 const router = express.Router();
 const bookings = db.collection("bookings");
@@ -307,7 +308,10 @@ router.get("/:id", requireUser, async (req, res, next) => {
   }
 });
 
-/** Đổi trạng thái đơn trong một transaction. action: approve | reject | cancel */
+/**
+ * Đổi trạng thái đơn trong một transaction. action: approve | reject | cancel
+ * PUSH: trả về { userId, code } của đơn để báo khách sau khi lưu xong.
+ */
 function transition(id, action) {
   const ref = bookings.doc(id);
   return db.runTransaction(async (tx) => {
@@ -319,7 +323,7 @@ function transition(id, action) {
       if (b.status !== "pending")
         throw new HttpError(409, "Chỉ duyệt được đơn đang chờ.");
       tx.update(ref, { status: "approved", decidedAt: FieldValue.serverTimestamp() });
-      return;
+      return { userId: b.userId, code: b.code }; // PUSH
     }
 
     const need = action === "reject" ? "pending" : "approved";
@@ -332,6 +336,7 @@ function transition(id, action) {
       );
     }
     release(tx, ref, b, action === "reject" ? "rejected" : "cancelled");
+    return { userId: b.userId, code: b.code }; // PUSH
   });
 }
 
@@ -364,7 +369,9 @@ router.patch("/:id/claim-paid", requireUser, async (req, res, next) => {
 router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
   try {
     const ref = bookings.doc(req.params.id);
+    let pushInfo = null; // PUSH
     await db.runTransaction(async (tx) => {
+      pushInfo = null; // PUSH: transaction có thể chạy lại
       const snap = await tx.get(ref);
       if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn.");
       const b = snap.data();
@@ -383,12 +390,25 @@ router.patch("/:id/paid", requireUser, requireAdmin, async (req, res, next) => {
         paidAt: FieldValue.serverTimestamp(),
         ...(b.status === "pending" ? { status: "approved", decidedAt: FieldValue.serverTimestamp() } : {}),
       });
+      // PUSH: đơn đang chờ thì báo "đã duyệt", đã duyệt rồi thì báo "đã nhận tiền"
+      pushInfo = {
+        userId: b.userId,
+        code: b.code,
+        status: b.status === "pending" ? "approved" : "paid",
+      };
     });
+    // PUSH: gửi sau khi đã lưu xong
+    if (pushInfo) {
+      await notifyBookingStatus(pushInfo.userId, pushInfo.code, pushInfo.status, ref.id);
+    }
     res.json(toJson(await ref.get()));
   } catch (e) {
     next(e);
   }
 });
+
+// PUSH: thao tác của admin -> trạng thái báo cho khách
+const PUSH_STATUS = { approve: "approved", reject: "rejected", cancel: "cancelled" };
 
 for (const action of ["approve", "reject", "cancel"]) {
   router.patch(
@@ -397,7 +417,9 @@ for (const action of ["approve", "reject", "cancel"]) {
     requireAdmin,
     async (req, res, next) => {
       try {
-        await transition(req.params.id, action);
+        const info = await transition(req.params.id, action);
+        // PUSH: gửi sau khi đã lưu xong
+        await notifyBookingStatus(info.userId, info.code, PUSH_STATUS[action], req.params.id);
         res.json(toJson(await bookings.doc(req.params.id).get()));
       } catch (e) {
         next(e);
