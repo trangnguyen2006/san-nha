@@ -12,13 +12,10 @@ import '../../auth/session.dart';
 /// Module A (Trinh) – Thông tin cơ bản (khách và admin dùng chung).
 /// Lưu tên, số điện thoại thật lên server; email chỉ xem, không đổi được.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.user, this.emailHelper});
+  const ProfileScreen({super.key, required this.user});
 
   /// Người dùng đang hiển thị (khách hoặc admin), dùng làm giá trị ban đầu.
   final MockUser user;
-
-  /// Dòng ghi chú dưới ô email (màn admin truyền câu riêng).
-  final String? emailHelper;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -106,7 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             initialValue: _email,
             prefixIcon: Icons.mail_outline,
             readOnly: true,
-            helper: widget.emailHelper ?? 'Email dùng để đăng nhập, không đổi được.',
+            helper: 'Email dùng để đăng nhập, không đổi được.',
           ),
           if (_err['form'] != null) ...[
             const SizedBox(height: 14),
