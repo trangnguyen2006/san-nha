@@ -1,3 +1,6 @@
+// Giờ Việt Nam cho mọi rule theo ngày/giờ. Vercel chạy UTC và không cho đặt TZ ở dashboard.
+process.env.TZ = "Asia/Ho_Chi_Minh";
+
 require("dotenv").config();
 const express = require("express");
 const { HttpError } = require("./utils/http-error");
