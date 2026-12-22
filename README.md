@@ -6,10 +6,6 @@ https://github.com/trangnguyen2006/san-nha/blob/main/README.md
 
 SEVER:  san-nha-red.vercel.app : gắn đuôi thêm phía sau thì nó mới hiện, có thẻ làm trong postman kiểm tra sever hoạt động không
 
-Acc admin:
-    "email": "sannha102026@gmail.com",
-    "password": "sannha@"
-
 Hạn chót: **Chủ Nhật 1/11/2026**.
 Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: xem `README.md`.
 Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp đúng tiền: thêm một dòng trong routes/payments.js.
@@ -60,42 +56,42 @@ Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng
 - [X] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
 
 ### Thứ Tư 28/10 – Code ngày 1
-- [ ] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
+- [X] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
 - [X] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Trang
-- [ ] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
+- [X] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
 Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.code, booking.total → Tôi đã thanh toán” — Bảo
 - [X] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Công => CHỈNH THÊM LỌC CỦA ĐƠN TỪ CHỐI
 
 ### Thứ Năm 29/10 – Code ngày 2
-- [ ] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
-- [ ] B: Giải đấu, Chi tiết giải, Thông báo — Trang
-- [ ] C: Mã QR (**mã đơn làm nội dung chuyển khoản, có nút Sao chép**), Gửi yêu cầu, Đăng ký giải — Bảo
-- [ ] **D: Màn Đối soát sao kê — Công, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
+- [X] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
+- [X] B: Giải đấu, Chi tiết giải, Thông báo — Trang
+- [X] C: Mã QR (**mã đơn làm nội dung chuyển khoản, có nút Sao chép**), Gửi yêu cầu, Đăng ký giải — Bảo
+- [X] **D: Màn Đối soát sao kê — Công, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
 
 ### Thứ Sáu 30/10 – Code ngày 3
-- [ ] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
-- [ ] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Trang
-- [ ] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
-- [ ] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
+- [X] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
+- [X] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Trang
+- [X] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
+- [X] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
 
 ### Thứ Bảy 31/10 – Hoàn thiện 
-- [ ] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
-- [ ] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
-- [ ] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
-- [ ] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
+- [X] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
+- [X] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
+- [X] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
+- [X] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
 
 ### Chủ Nhật 1/11 – Gộp & kiểm thử (3:00 chốt code)
-- [ ] Mở PR phần cuối của module trước 3:00 — _Cả nhóm_
-- [ ] Merge PR cuối của Chủ nhật (buổi sáng) — Trang + Trinh
-- [ ] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
-- [ ] **Chạy thử luồng đối soát: sửa sao kê theo mã đơn thật → import → đơn tự duyệt → khách thấy Đã duyệt và Đã nhận tiền — _Cả nhóm_**
-- [ ] Chạy thử admin: duyệt tay đơn lệch tiền / thanh toán trực tiếp, từ chối / hủy, quản lý sân, tạo giải — _Cả nhóm_
-- [ ] Sửa lỗi phát hiện khi chạy thử (PR sửa lỗi merge ngay trong ngày) — _Người phụ trách module_
-- [ ] Chuẩn bị dữ liệu demo **+ file sao kê mẫu** — Trang
+- [X] Mở PR phần cuối của module trước 3:00 — _Cả nhóm_
+- [X] Merge PR cuối của Chủ nhật (buổi sáng) — Trang + Trinh
+- [X] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
+- [X] **Chạy thử luồng đối soát: sửa sao kê theo mã đơn thật → import → đơn tự duyệt → khách thấy Đã duyệt và Đã nhận tiền — _Cả nhóm_**
+- [X] Chạy thử admin: duyệt tay đơn lệch tiền / thanh toán trực tiếp, từ chối / hủy, quản lý sân, tạo giải — _Cả nhóm_
+- [X] Sửa lỗi phát hiện khi chạy thử (PR sửa lỗi merge ngay trong ngày) — _Người phụ trách module_
+- [X] Chuẩn bị dữ liệu demo **+ file sao kê mẫu** — Trang
 
 ### Thứ Hai 2/11 – Demo
-- [ ] Tập demo 1 lượt buổi sáng (khách đặt sân → **admin import sao kê → đơn tự duyệt** → khách thấy Đã duyệt) — _Cả nhóm_
-- [ ] Demo / nộp bài với thầy — _Cả nhóm_
+- [X] Tập demo 1 lượt buổi sáng (khách đặt sân → **admin import sao kê → đơn tự duyệt** → khách thấy Đã duyệt) — _Cả nhóm_
+- [X] Demo / nộp bài với thầy — _Cả nhóm_
 
 ## LƯU Ý THỜI GIAN MN ĐƯA CODE LÊN GITHUB VÀ THỜI GIAN MỌI NGƯỜI LẤY VỀ NÀY QUAN TRỌNG NHA ##
 ### Mỗi ngày
