@@ -109,9 +109,9 @@ Khi triển khai lên Vercel, khóa Firebase được đặt trong biến môi t
 
 | Thành viên | Phụ trách |
 | --- | --- |
-| Xuân Trang | Backend, API, dữ liệu, service Flutter, đối soát thanh toán, thông báo đẩy; màn trang chủ, bản đồ, chi tiết sân, giải đấu, thông báo |
+| Xuân Trang | Backend (API, dữ liệu, triển khai Vercel), service Flutter, thông báo đẩy; màn trang chủ, bản đồ, chi tiết sân, giải đấu, thông báo |
 | Diễm Trinh | UI và theme, điều hướng; tài khoản, quản lý sân (admin) |
-| Văn Bảo | Đặt sân, thanh toán, hoạt động và biên lai |
-| Chí Công | Trang chủ admin, quản lý đơn, đối soát |
+| Văn Bảo | Đặt sân, thanh toán QR và webhook SePay, hoạt động và biên lai |
+| Chí Công | Trang chủ admin, quản lý đơn, đối soát chuyển khoản |
 
 Phân công chi tiết, tiến độ và quy trình làm việc nhóm: [docs/LAM-VIEC-NHOM.md](docs/LAM-VIEC-NHOM.md).
