@@ -1,10 +1,12 @@
-# Sân Nhà – App đặt sân thể thao
+# Project Demo Sân Nhà – App đặt sân thể thao
 
 <p align="center">
   <img src="assets/logo.png" alt="Logo Sân Nhà" width="220">
 </p>
 
-App Android giúp người chơi tìm và đặt sân **cầu lông, pickleball, bóng đá, tennis**, đăng ký giải đấu và thanh toán chuyển khoản bằng mã VietQR. Chủ sân có app quản trị riêng để duyệt đơn, đối soát tiền và quản lý sân, giải đấu.
+App Android (dự án Sinh viên) giúp người chơi tìm và đặt sân **cầu lông, pickleball, bóng đá, tennis**, đăng ký giải đấu và thanh toán chuyển khoản bằng mã VietQR. Chủ sân có app quản trị riêng để duyệt đơn, đối soát tiền và quản lý sân, giải đấu.
+
+Vui lòng không thực hiện bất kỳ hình thức thanh toán QR nào vì đây là đồ án thử nghiệm. Nếu bạn muốn thử tính năng đặt sân thì hãy chọn Thanh toán trực tiếp.
 
 **Video demo:** [Xem trên YouTube](https://youtu.be/dQxI_HcAa9o) · **Tải app (APK):** [Releases](https://github.com/trangnguyen2006/san-nha/releases)
 
