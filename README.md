@@ -1,173 +1,117 @@
-# san_nha
-# Sân Nhà – Hướng dẫn làm việc nhóm & tiến độ
+# Sân Nhà – App đặt sân thể thao
 
-XEM FILE README HIỆN TẠI 26/10
-https://github.com/trangnguyen2006/san-nha/blob/main/README.md 
+<p align="center">
+  <img src="assets/logo.png" alt="Logo Sân Nhà" width="220">
+</p>
 
-SEVER:  san-nha-red.vercel.app : gắn đuôi thêm phía sau thì nó mới hiện, có thẻ làm trong postman kiểm tra sever hoạt động không
+App Android giúp người chơi tìm và đặt sân **cầu lông, pickleball, bóng đá, tennis**, đăng ký giải đấu và thanh toán chuyển khoản bằng mã VietQR. Chủ sân có app quản trị riêng để duyệt đơn, đối soát tiền và quản lý sân, giải đấu.
 
-Hạn chót: **Chủ Nhật 1/11/2026**.
-Server chung: `https://san-nha-red.vercel.app` · Cách cài đặt và chạy: xem `README.md`.
-Lưu ý: cần chốt chức năng duyệt đơn: Tự duyệt đơn khi khớp đúng tiền: thêm một dòng trong routes/payments.js.
+**Video demo:** [Xem trên YouTube](LINK_VIDEO) · **Tải app (APK):** [Releases](https://github.com/trangnguyen2006/san-nha/releases)
 
-## 1. Phân công
+## Ảnh màn hình
 
-| Vai trò | Người | Thư mục / file phụ trách |
-| --- | --- | --- |
-| Backend + dữ liệu | Xuân Trang | `backend/`, `lib/services/`, `lib/models/`, `lib/core/api_config.dart`, `lib/core/booking_rules.dart`, `lib/core/dates.dart`, `lib/widgets/payment_badge.dart` |
-| UI mẫu + theme | Trinh | `lib/core/theme.dart`, `lib/widgets/` (trừ `payment_badge.dart`), `lib/main.dart`, `pubspec.yaml`; điều hướng: `lib/core/app_routes.dart`, `lib/screens/user/user_shell.dart`, `lib/screens/admin/admin_shell.dart`; `lib/core/formatters.dart`; `lib/mock/mock_data.dart` (xoá dần khi nối service) |
-| Module A – Tài khoản & sân (admin) | Trinh | `lib/screens/auth/`, `lib/screens/user/account/`, `lib/screens/admin/account/`, `lib/screens/admin/venues/` |
-| Module B – Sân, giải & thông báo | Trang | `lib/screens/user/home/` (gồm màn Thông báo), `map/`, `venue/`, `tournament/`, `lib/screens/admin/tournaments/` |
-| Module C – Đặt sân & thanh toán | Bảo | `lib/screens/user/booking/`, `payment/`, `activity/` |
-| Module D – Đơn & đối soát (admin) | Công | `lib/screens/admin/home/`, `admin/orders/`, `admin/reconcile/`, `admin/widgets/` |
+| Trang chủ | Chi tiết sân | Chọn lịch | Biên lai thanh toán |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/home.png" width="200"> | <img src="docs/screenshots/venue.png" width="200"> | <img src="docs/screenshots/booking.png" width="200"> | <img src="docs/screenshots/payment.png" width="200"> |
 
-> Tên thư mục chỉnh theo code UI thật. Nguyên tắc: **mỗi người chỉ sửa thư mục của mình**.
-> File dùng chung (theme.dart, widgets/, formatters.dart, app_routes.dart, mock_data.dart, main.dart, pubspec.yaml): chỉ dùng, không tự sửa. Cần đổi thì nhắn Trinh. Riêng `payment_badge.dart` cần đổi thì nhắn Xuân Trang.
+| Bản đồ | Giải đấu | Admin – Trang chủ | Admin – Đơn đặt |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/map.png" width="200"> | <img src="docs/screenshots/tournament.png" width="200"> | <img src="docs/screenshots/admin-home.png" width="200"> | <img src="docs/screenshots/admin-orders.png" width="200"> |
 
-## 2. Nội dung từng module
-| Module | Màn hình | Gọi service |
-| --- | --- | --- |
-| Trinh – Tài khoản & sân (admin) | **Khách:** Đăng ký, OTP, Đăng nhập, Quên MK, Tài khoản, Thông tin, Đổi MK, Trợ giúp · **Admin:** Tài khoản, Thông tin, Đổi MK, Quản lý sân, Chi tiết sân, Thêm/sửa sân | `AuthService`, `UserService`, `VenueService` |
-| Trang – Sân, giải & thông báo | **Khách:** Trang chủ, Bản đồ, Chi tiết sân, Giải đấu, Chi tiết giải, Thông báo · **Admin:** Giải đấu, Chi tiết giải, Tạo giải | `VenueService`, `TournamentService`, `BookingService` |
-| Bảo – Đặt sân & thanh toán | Chọn lịch, Biên lai thanh toán, Mã QR, Gửi yêu cầu, Đăng ký giải, Hoạt động của tôi, Biên lai | `BookingService` |
-| Công – Đơn & đối soát (admin) | Trang chủ admin, Đơn đặt, Chi tiết đơn, Đối soát | `BookingService`, `PaymentService` |
+## Tính năng
 
-Nhãn trạng thái tiền (Chưa nhận tiền / Đã nhận tiền / Lệch số tiền) admin và bạn thanh toán tự chốt widget dùng lib/widgets/payment_badge.dart
-Hiện giữ vô thời hạn: chỗ, giữ cái 10p xuống 5p
+### Người chơi
+- Đăng ký, đăng nhập, quên mật khẩu (Firebase Authentication).
+- Tìm sân theo tên, lọc theo môn; xem sân trên **bản đồ** và chỉ đường bằng Google Maps.
+- **Đặt sân theo khung giờ** (05:00–22:00): hiện ô đã kín, tự tính tiền theo ngày thường / cuối tuần / ngày lễ, có **gói đặt cố định** theo tháng (tối thiểu 12 buổi).
+- Thanh toán **chuyển khoản qua mã VietQR** (mã đơn làm nội dung chuyển khoản) hoặc trả trực tiếp tại sân.
+- Giữ chỗ 5 phút khi chờ chuyển khoản; hết hạn thì tự hủy và mở lại khung giờ.
+- Đăng ký tham gia giải đấu, theo dõi số suất còn lại.
+- Xem lịch sử đơn và biên lai; nhận **thông báo đẩy** khi đơn được duyệt hoặc đã nhận tiền.
 
-Mỗi màn đạt khi: lấy dữ liệu thật qua service · có đủ trạng thái đang tải / lỗi / trống · lỗi hiện `e.message` · bấm nút xong tải lại dữ liệu · màu chữ lấy từ `theme.dart`.
+### Quản trị (chủ sân)
+- Thống kê nhanh ở trang chủ, danh sách đơn có bộ lọc; duyệt, từ chối, hủy đơn.
+- **Đối soát tiền tự động:**
+  - Nhận giao dịch từ ngân hàng qua **webhook SePay**.
+  - Hoặc **import file sao kê Excel**, tự nhận diện cột của nhiều ngân hàng.
+  - Giao dịch khớp mã đơn và đúng số tiền thì đơn tự duyệt; lệch tiền thì chuyển cho admin xử lý tay.
+- Quản lý sân: thêm, sửa, tạm ngưng nhận đơn, đặt giá theo loại ngày.
+- Tạo và chỉnh sửa giải đấu.
 
-## 3. Tiến độ (tick khi xong)
-> Sửa file này và đổi `[ ]` thành `[x]` khi xong, rồi commit. Hoặc dùng tab **Projects** trên GitHub để kéo thẻ.
-> Thanh toán: admin import sao kê .xlsx; đơn chuyển khoản khớp đúng tiền tự chuyển sang Đã duyệt; lệch tiền và thanh toán trực tiếp vẫn duyệt tay.
-> Hạn: 3:00 chủ nhật chốt code · Thứ Hai 2/11 demo.
+## Công nghệ
 
-### Thứ Hai 26/10 – Nền tảng
-- [x] Backend: API sân, tài khoản, giải, đặt sân, duyệt đơn — Trang
-- [x] Server chạy trên Vercel — Trang
-- [x] Service Flutter gọi API, khóa Firestore — Trang
-- [x] Theme màu + font Montserrat — Trang đã có theme + font,Trinh thêm màu bổ sung (phần problem visual code có kêu), các chi tiết nhỏ thì dùng màu gì trong pallet
-- [x] UI mẫu đủ màn (chưa nối dữ liệu) — Trinh
-- [X] API import sao kê + `PaymentService` — Trang
-- [X] Địa chỉ thật + tọa độ cho 12 sân, ảnh sân — Trang, còn ảnh sân
-
-### Thứ Ba 27/10 – Gộp nền & chia việc
-- [X] UI mẫu push lên `main` — Trinh
-- [X] Mọi người `git pull`, tạo branch module của mình — _Cả nhóm_
-
-### Thứ Tư 28/10 – Code ngày 1
-- [X] A: Đăng ký, Xác nhận OTP, Đăng nhập, Quên mật khẩu — Trinh
-- [X] B: Trang chủ (tìm, lọc môn), Chi tiết sân — Trang
-- [X] C: Chọn lịch (ô đã kín, tính tiền), Biên lai thanh toán (tạo đơn khi bấm Tiếp tục), 
-Thanh toán → tạo đơn khi bấm Tiếp tục → Mã QR hiện booking.code, booking.total → Tôi đã thanh toán” — Bảo
-- [X] D: Trang chủ admin, Đơn đặt (lọc), Chi tiết đơn (duyệt / từ chối / hủy) — Công => CHỈNH THÊM LỌC CỦA ĐƠN TỪ CHỐI
-
-### Thứ Năm 29/10 – Code ngày 2
-- [X] A: Tài khoản, Thông tin cơ bản, Đổi mật khẩu, Trợ giúp — Trinh
-- [X] B: Giải đấu, Chi tiết giải, Thông báo — Trang
-- [X] C: Mã QR (**mã đơn làm nội dung chuyển khoản, có nút Sao chép**), Gửi yêu cầu, Đăng ký giải — Bảo
-- [X] **D: Màn Đối soát sao kê — Công, “Chi tiết đơn hiện trạng thái tiền + nút Đánh dấu đã nhận tiền”**
-
-### Thứ Sáu 30/10 – Code ngày 3
-- [X] A: Admin: Quản lý sân, Chi tiết sân, Thêm / sửa sân (tạm ngưng) — Trinh
-- [X] B: Bản đồ; Admin: Giải đấu, Chi tiết giải — Trang
-- [X] C: Hoạt động của tôi, Biên lai (3 trạng thái đơn **+ trạng thái tiền bằng `PaymentBadge`**) — Bảo
-- [X] **D: Nhãn tiền ở Đơn đặt và Chi tiết đơn; bộ lọc Chưa nhận tiền; thẻ Đối soát ở Trang chủ admin — Công**
-
-### Thứ Bảy 31/10 – Hoàn thiện 
-- [X] A: Admin: Tài khoản, Thông tin cơ bản, Đổi mật khẩu (dùng lại form bên khách); chặn chức năng cần đăng nhập; đăng nhập vào đúng app theo vai trò — Trinh
-- [X] B: Admin: Tạo giải; kéo xuống tải lại, trạng thái trống / lỗi cho các màn của mình — Trang
-- [X] C: Trạng thái đang tải / lỗi / trống, kiểm tra tiền đặt cố định — Bảo
-- [X] D: Chạy thử import trên Vercel với đơn thật, hỗ trợ review PR của nhóm — Trang
-
-### Chủ Nhật 1/11 – Gộp & kiểm thử (3:00 chốt code)
-- [X] Mở PR phần cuối của module trước 3:00 — _Cả nhóm_
-- [X] Merge PR cuối của Chủ nhật (buổi sáng) — Trang + Trinh
-- [X] Chạy thử luồng khách: đăng ký → đặt sân → chuyển khoản → gửi yêu cầu — _Cả nhóm_
-- [X] **Chạy thử luồng đối soát: sửa sao kê theo mã đơn thật → import → đơn tự duyệt → khách thấy Đã duyệt và Đã nhận tiền — _Cả nhóm_**
-- [X] Chạy thử admin: duyệt tay đơn lệch tiền / thanh toán trực tiếp, từ chối / hủy, quản lý sân, tạo giải — _Cả nhóm_
-- [X] Sửa lỗi phát hiện khi chạy thử (PR sửa lỗi merge ngay trong ngày) — _Người phụ trách module_
-- [X] Chuẩn bị dữ liệu demo **+ file sao kê mẫu** — Trang
-
-### Thứ Hai 2/11 – Demo
-- [X] Tập demo 1 lượt buổi sáng (khách đặt sân → **admin import sao kê → đơn tự duyệt** → khách thấy Đã duyệt) — _Cả nhóm_
-- [X] Demo / nộp bài với thầy — _Cả nhóm_
-
-## LƯU Ý THỜI GIAN MN ĐƯA CODE LÊN GITHUB VÀ THỜI GIAN MỌI NGƯỜI LẤY VỀ NÀY QUAN TRỌNG NHA ##
-### Mỗi ngày
-- **Pull Request (PR):** báo cho nhóm là mình đã đẩy code lên GitHub và nhờ gộp vào code chung.
-- **Merge:** gộp PR đó vào code chung của nhóm (nhánh `main`).
-- **`git pull origin main`:** kéo code chung mới nhất từ GitHub về máy mình.
-
-| Giờ | Việc |
+| Phần | Công nghệ |
 | --- | --- |
-| Đúng **3:00** | Push và mở Pull Request cho phần đã chạy được (không cần xong cả module, cái nào làm được rồi cứ đẩy lên) |
-| **7:00** - **9:00** | Xuân Trang kiểm thử và merge **lần lượt từng Pull Request** |
-| Trước **9:00** sáng | Trang báo vào nhóm đã gộp xong, mọi người chạy `git pull origin main` rồi làm tiếp |
+| App | Flutter (Dart), flutter_map + MapTiler, geolocator |
+| Backend | Node.js, Express 5 (REST API), triển khai trên **Vercel** |
+| Dữ liệu và xác thực | Firebase Firestore, Firebase Authentication (Admin SDK) |
+| Thông báo đẩy | Firebase Cloud Messaging, flutter_local_notifications |
+| Thanh toán | VietQR, webhook SePay, đọc sao kê .xlsx bằng ExcelJS |
 
-- PR (báo cho nhóm là mình đã đẩy code lên GitHub) lúc 3:00 để sang tối hôm sau (trừ sửa lỗi gấp).
-- Người duyệt và merge: **Xuân Trang**. PR của Trang do ....... duyệt. **Không tự merge PR của mình.**
-- Thứ tự merge: phần dùng chung trước (`theme.dart`, `widgets`, `services`, `models`), rồi module ít phụ thuộc (Trinh, Trang), sau đó Bảo, Công.
-- Merge **nhỏ và thường xuyên**, đừng dồn một PR khổng lồ vào ngày cuối.
+**Một số điểm kỹ thuật:**
+- Dùng **Firestore transaction** và bảng khóa khung giờ (`slotLocks`) để hai người không đặt trùng một sân cùng lúc.
+- Toàn bộ quy tắc tính tiền và kiểm tra lịch nằm ở server ([backend/utils/booking-rules.js](backend/utils/booking-rules.js)), app không tự quyết số tiền.
+- API phân quyền khách và admin bằng Firebase ID token ([backend/middleware/auth.js](backend/middleware/auth.js)).
+- Server đặt múi giờ Việt Nam để các quy tắc theo ngày chạy đúng trên Vercel (Vercel mặc định chạy giờ UTC).
 
-### Biết khi nào có code mới
+## Cấu trúc thư mục
 
-- Xem tin nhắn nhóm sau mỗi lần merge.
-- Hoặc tự kiểm tra: `git fetch` rồi `git status`. Thấy `behind 'origin/main'` là có code mới.
-- Cần chức năng người khác chưa merge: làm tạm bằng dữ liệu giả, có rồi thì thay vào. Không ngồi chờ.
-
-### Mốc chốt
-
-| Thời điểm | Mốc |
-| --- | --- |
-| **Thứ bảy 31/10, 3:00** | Hạn chót mở PR cho mọi chức năng chính |
-| **Chủ nhật 1/11, 3:00** | **Chốt code**: sau giờ này chỉ nhận sửa lỗi, không có PR thêm tính năng |
-| **Chủ nhật 1/11, 9:00** | Không merge nữa, chỉ tập demo trên bản đã chốt |
-
-## 4. Hướng dẫn GitHub cho từng người 
-### Lần đầu
 ```
-git clone https://github.com/trangnguyen2006/san-nha.git
-cd san-nha
+lib/
+  core/       cấu hình API, theme, quy tắc đặt sân, định dạng
+  models/     Venue, Booking, Tournament, AppUser
+  services/   gọi REST API (auth, venue, booking, payment, push...)
+  screens/
+    auth/     đăng nhập, đăng ký, quên mật khẩu
+    user/     app khách: trang chủ, bản đồ, sân, đặt sân, thanh toán, giải đấu, tài khoản
+    admin/    app quản trị: trang chủ, đơn, đối soát, sân, giải đấu
+  widgets/    thành phần giao diện dùng chung
+backend/
+  app.js      Express app (chạy local hoặc trên Vercel)
+  routes/     venues, users, bookings, payments, tournaments, push
+  utils/      quy tắc đặt sân, giữ chỗ, đọc sao kê
+  services/   gửi thông báo FCM
+```
+
+## Chạy dự án
+
+### App (Android)
+Yêu cầu: Flutter SDK 3.x, Android Studio hoặc một điện thoại Android.
+
+```bash
 flutter pub get
+flutter run
 ```
 
-### Bắt đầu module (một lần)
-```
-git checkout main
-git pull
-git checkout -b module-a-tai-khoan        # đặt tên theo module của mình
-```
+App mặc định gọi server đã triển khai tại `https://san-nha-red.vercel.app`. Muốn dùng server chạy trên máy mình thì sửa `apiBaseUrl` trong [lib/core/api_config.dart](lib/core/api_config.dart).
 
-### Mỗi ngày
-```
-git checkout module-a-tai-khoan           # vào đúng branch của mình
-git pull origin main                      # lấy code mới nhất của nhóm
-# ... làm việc ...
-git add .
-git commit -m "A: man dang nhap goi AuthService"
-git push -u origin module-a-tai-khoan     # lần sau chỉ cần: git push
+Build file cài đặt:
+
+```bash
+flutter build apk --release
+# File: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-### Gộp vào main
-1. Lên GitHub, bấm **Compare & pull request** (hoặc tab **Pull requests → New**).
-2. Chọn `base: main` ← `compare: branch của mình`, ghi ngắn đã làm gì.
-3. Nhờ 1 bạn xem, chạy thử. Không tự bấm merge pull nếu chưa kiểm trang hoặc nhờ Trang bấm **Merge pull request**.
-4. Merge xong, mọi người `git pull origin main` vào branch của mình sau 6h sáng
+### Backend
+Yêu cầu: Node.js 18+, một project Firebase.
 
-### Khi bị xung đột (conflict)
-- VS Code tô 2 phần: **Current** (của mình) và **Incoming** (của người khác).
-- Chọn **Accept Current / Incoming / Both** cho đúng, xóa hết dấu `<<<<<<<`, `=======`, `>>>>>>>`.
-- `git add .` → `git commit` → `git push`.
-- Không chắc thì hỏi người viết phần kia, **đừng xóa code của người khác**.
+```bash
+cd backend
+npm install
+cp .env.example .env    # điền thông tin SePay và tài khoản ngân hàng
+# Đặt khóa service account của Firebase vào backend/serviceAccountKey.json
+npm run dev             # http://localhost:3000/health
+```
 
-## 5. Quy tắc chung
+Khi triển khai lên Vercel, khóa Firebase được đặt trong biến môi trường `FIREBASE_SERVICE_ACCOUNT` (nội dung JSON) thay cho file.
 
-- **Không push thẳng lên `main`.** Mọi thứ vào `main` qua Pull Request.
-- **Không dùng `git push --force`.**
-- **Không đẩy** `serviceAccountKey.json`, `.env` (đã chặn trong `.gitignore`).
-- Chỉ sửa file của mình. File dùng chung (`main.dart`, `theme.dart`, `pubspec.yaml`, `services/`, `models/`): **báo người phụ trách**.
-- Thêm thư viện: báo nhóm trước, thêm xong push ngay.
-- Commit nhỏ, ghi rõ module ở đầu: `Trinh: ...`, `Công: ...`, `Bảo: ...`, `Trang: ...`, `BE: ...`.
-- Push code backend lên `main` là **server Vercel cập nhật ngay**: chạy thử trên máy trước khi push.
-- Cần hàm API mới: nhắn Trang, đừng tự gọi Firestore trong màn hình.
+## Nhóm phát triển
+
+| Thành viên | Phụ trách |
+| --- | --- |
+| Xuân Trang | Backend, API, dữ liệu, service Flutter, đối soát thanh toán, thông báo đẩy; màn trang chủ, bản đồ, chi tiết sân, giải đấu, thông báo |
+| Diễm Trinh | UI và theme, điều hướng; tài khoản, quản lý sân (admin) |
+| Văn Bảo | Đặt sân, thanh toán, hoạt động và biên lai |
+| Chí Công | Trang chủ admin, quản lý đơn, đối soát |
+
+Phân công chi tiết, tiến độ và quy trình làm việc nhóm: [docs/LAM-VIEC-NHOM.md](docs/LAM-VIEC-NHOM.md).
