@@ -6,7 +6,7 @@
 
 App Android giúp người chơi tìm và đặt sân **cầu lông, pickleball, bóng đá, tennis**, đăng ký giải đấu và thanh toán chuyển khoản bằng mã VietQR. Chủ sân có app quản trị riêng để duyệt đơn, đối soát tiền và quản lý sân, giải đấu.
 
-**Video demo:** [Xem trên YouTube](LINK_VIDEO) · **Tải app (APK):** [Releases](https://github.com/trangnguyen2006/san-nha/releases)
+**Video demo:** [Xem trên YouTube](https://youtu.be/dQxI_HcAa9o) · **Tải app (APK):** [Releases](https://github.com/trangnguyen2006/san-nha/releases)
 
 ## Ảnh màn hình
 
